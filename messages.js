@@ -967,11 +967,8 @@ function init() {
     }
   });
 
-  if (els.appLock) els.appLock.hidden = true;
-  if (!state.appStarted) {
-    state.appStarted = true;
-    startApp();
-  }
+  els.appLockForm?.addEventListener("submit", handleUnlockSubmit);
+showAppLock();
 }
 
 init();
