@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexatrade-app-v1";
+const CACHE_NAME = "nexatrade-app-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,12 @@ const APP_SHELL = [
   "./payments.js",
   "./supabase-config.js",
   "./manifest.webmanifest",
+  "./messages.html",
+  "./messages.css",
+  "./messages.js",
+  "./messages.webmanifest",
+  "./messages-icon-192.png",
+  "./messages-icon-512.png",
   "./nexatrade-icon-192.png",
   "./nexatrade-icon-512.png",
   "./nexatrade-icon-maskable-192.png",
@@ -44,20 +50,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Let the messages app keep its own behavior/caching; don't hijack its navigations.
-  const path = url.pathname.toLowerCase();
-  if (
-    path.endsWith("/messages.html") ||
-    path.endsWith("/messages.js") ||
-    path.endsWith("/messages.css") ||
-    path.endsWith("/messages.webmanifest") ||
-    path.endsWith("/messages-sw.js") ||
-    path.endsWith("/messages-icon-192.png") ||
-    path.endsWith("/messages-icon-512.png")
-  ) {
-    return;
-  }
-
   // Network-first for fresh app updates; fall back to cache offline.
   event.respondWith(
     fetch(request)
@@ -70,7 +62,8 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(request);
         if (cached) return cached;
         if (request.mode === "navigate") {
-          const fallback = await caches.match("./index.html");
+          const fallbackPage = url.pathname.toLowerCase().endsWith("/messages.html") ? "./messages.html" : "./index.html";
+          const fallback = await caches.match(fallbackPage);
           if (fallback) return fallback;
         }
         throw new Error("Offline and no cached response");
@@ -117,13 +110,14 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({
       type: "window",
       includeUncontrolled: true
-    }).then((clients) => {
-      for (const client of clients) {
-        if (client.url.startsWith(self.location.origin)) {
-          return client.navigate(targetUrl).then((windowClient) =>
-            windowClient ? windowClient.focus() : self.clients.openWindow(targetUrl)
-          );
-        }
+    }).then(async (clients) => {
+      const messagesClient = clients.find((client) =>
+        new URL(client.url).pathname.toLowerCase().endsWith("/messages.html")
+      );
+
+      if (messagesClient) {
+        const focusedClient = await messagesClient.navigate(targetUrl);
+        return focusedClient ? focusedClient.focus() : self.clients.openWindow(targetUrl);
       }
 
       return self.clients.openWindow(targetUrl);

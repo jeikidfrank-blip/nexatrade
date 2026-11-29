@@ -4,7 +4,7 @@
   "short_name": "Messages",
   "description": "NexaTrade messages inbox",
   "start_url": "./messages.html",
-  "scope": "./messages.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#121212",
@@ -30,4 +30,3 @@
     }
   ]
 }
-
