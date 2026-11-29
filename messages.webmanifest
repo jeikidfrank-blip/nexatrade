@@ -1,10 +1,10 @@
-﻿{
+{
   "id": "./messages.html",
   "name": "Messages",
   "short_name": "Messages",
   "description": "NexaTrade messages inbox",
   "start_url": "./messages.html",
-  "scope": "./",
+  "scope": "./messages.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#121212",
@@ -30,3 +30,4 @@
     }
   ]
 }
+
