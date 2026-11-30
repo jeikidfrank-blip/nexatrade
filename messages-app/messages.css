@@ -1427,3 +1427,12 @@ a.mpesa-inline-link {
   margin-top: 18px !important;
   font-size: 12px !important;
 }
+
+/* Keep the M-PESA preview below its message bubble */
+.mpesa-rich-wrap {
+  position: relative !important;
+  z-index: 1 !important;
+  margin-top: 8px !important;
+  margin-bottom: 8px !important;
+}
+
