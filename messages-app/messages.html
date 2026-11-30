@@ -64,6 +64,21 @@
     </div>
   </header>
 
+  <main id="pairingView" class="pairing-view" hidden>
+    <section class="pairing-card">
+      <div class="pairing-icon">M</div>
+      <h2>Connect Messages</h2>
+      <p>Generate a pairing code from your signed-in NexaTrade Profile, then enter it here to connect this Messages app.</p>
+      <p class="pairing-note">Your code expires after 5 minutes and can only be used once.</p>
+      <form id="pairingForm" class="pairing-form">
+        <label for="pairingCodeInput">NexaTrade pairing code</label>
+        <input id="pairingCodeInput" class="app-lock-input" type="text" maxlength="10" minlength="10" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ENTER 10-CHARACTER CODE" required>
+        <button id="pairingSubmitBtn" class="app-lock-btn" type="submit">Connect Messages</button>
+      </form>
+      <p id="pairingStatus" class="pairing-status" aria-live="polite"></p>
+      <p class="pairing-help">Open NexaTrade → Profile → Pair Messages App to generate your code.</p>
+    </section>
+  </main>
   <main id="inboxView" class="inbox-view">
     <button id="mpesaAlert" class="mpesa-alert" type="button" hidden>
       <span class="mpesa-alert-dot"></span>

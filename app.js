@@ -114,9 +114,9 @@ function scheduleChartRefresh(delay = 60) {
 }
 
 if (!window.supabase) {
-  supabaseSetupError = "Supabase’s browser library did not load. Check your internet connection and reload.";
+  supabaseSetupError = "Supabaseâ€™s browser library did not load. Check your internet connection and reload.";
 } else if (!supabaseConfig.url || !supabaseConfig.publishableKey) {
-  supabaseSetupError = "Supabase isn’t configured. Add your project URL and public publishable key to supabase-config.js.";
+  supabaseSetupError = "Supabase isnâ€™t configured. Add your project URL and public publishable key to supabase-config.js.";
 } else {
   try {
     supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey);
@@ -134,7 +134,7 @@ function formatExactPrice(market, value) {
 }
 
 function formatChange(value) {
-  return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}%`;
+  return `${value >= 0 ? "+" : "âˆ’"}${Math.abs(value).toFixed(2)}%`;
 }
 
 function money(value) {
@@ -505,7 +505,7 @@ function drawChart() {
   if (!candles.length) {
     ctx.fillStyle = "#8e9db2";
     ctx.font = '10px "IBM Plex Sans", sans-serif';
-    ctx.fillText("Waiting for feed…", 12, 20);
+    ctx.fillText("Waiting for feedâ€¦", 12, 20);
     return;
   }
 
@@ -722,7 +722,7 @@ function renderWatchlist() {
   const isWatched = state.watchlist.includes(state.activeMarket);
   $("#add-watch").title = isWatched ? "Remove current market from watchlist" : "Add current market to watchlist";
   $("#add-watch").setAttribute("aria-label", $("#add-watch").title);
-  $("#add-watch").textContent = isWatched ? "−" : "+";
+  $("#add-watch").textContent = isWatched ? "âˆ’" : "+";
 }
 
 function renderMarketStrip() {
@@ -947,16 +947,16 @@ function renderChart() {
   if (orderMarketPrice) orderMarketPrice.textContent = formatExactPrice(market, displayPrice);
   if (sentimentSymbol) sentimentSymbol.textContent = market.symbol;
   if (buyButton) {
-    if (buyButton.dataset.market !== market.id) buyButton.innerHTML = `Buy ${market.symbol} <span>↗</span>`;
+    if (buyButton.dataset.market !== market.id) buyButton.innerHTML = `Buy ${market.symbol} <span>â†—</span>`;
     buyButton.dataset.market = market.id;
   }
   if (sellButton) {
-    if (sellButton.dataset.market !== market.id) sellButton.innerHTML = `Sell ${market.symbol} <span>↘</span>`;
+    if (sellButton.dataset.market !== market.id) sellButton.innerHTML = `Sell ${market.symbol} <span>â†˜</span>`;
     sellButton.dataset.market = market.id;
   }
   if (favoriteButton) {
     favoriteButton.classList.toggle("active", state.watchlist.includes(market.id));
-    favoriteButton.textContent = state.watchlist.includes(market.id) ? "★" : "☆";
+    favoriteButton.textContent = state.watchlist.includes(market.id) ? "â˜…" : "â˜†";
   }
 
   updateOrderEstimate();
@@ -1005,11 +1005,11 @@ function renderAccountMode() {
     : 'REAL ACCOUNT BALANCE <span class="info-tip" title="No real money">i</span>';
 
   $("#account-status").textContent = isDemo
-    ? "DEMO · No real money involved"
+    ? "DEMO Â· No real money involved"
     : "";
 
   $("#order-mode-description").textContent = isDemo
-    ? "Demo position · server-priced execution"
+    ? "Demo position Â· server-priced execution"
     : "Market order";
 
   const orderModeTag = $("#order-mode-tag");
@@ -1185,7 +1185,7 @@ function renderPositions() {
   const pnlHeading = $("#pnl-heading");
   if (pnlHeading) pnlHeading.textContent = state.showingHistory ? "REALIZED P&L" : "UNREALIZED P&L";
   $("#position-count").textContent = String(positions.length);
-  $("#view-all-positions").innerHTML = state.showingHistory ? "View open positions <span>↗</span>" : "View completed trades <span>↗</span>";
+  $("#view-all-positions").innerHTML = state.showingHistory ? "View open positions <span>â†—</span>" : "View completed trades <span>â†—</span>";
 
   const body = $("#positions-body");
   body.replaceChildren();
@@ -1193,7 +1193,7 @@ function renderPositions() {
   if (!positions.length) {
     const row = document.createElement("tr");
     row.className = "empty-row";
-    row.innerHTML = `<td colspan="5"><span class="empty-icon">⌁</span><strong>${state.showingHistory ? "No closed trades yet" : "No open positions yet"}</strong><span>${state.showingHistory ? "Closed trades will appear here." : "Place a trade to see it here."}</span></td>`;
+    row.innerHTML = `<td colspan="5"><span class="empty-icon">âŒ</span><strong>${state.showingHistory ? "No closed trades yet" : "No open positions yet"}</strong><span>${state.showingHistory ? "Closed trades will appear here." : "Place a trade to see it here."}</span></td>`;
     body.append(row);
     return;
   }
@@ -1209,7 +1209,7 @@ function renderPositions() {
     const multiplier = Number(position.pnlMultiplier || 1);
 
     const outcomeLabel = isDemo && position.outcome === "win"
-      ? `WIN ×${multiplier}`
+      ? `WIN Ã—${multiplier}`
       : position.outcome
         ? position.outcome.toUpperCase()
         : "CLOSED";
@@ -1218,7 +1218,7 @@ function renderPositions() {
       <td><span class="position-market"><span class="watch-coin coin-${market.iconClass}">${market.icon}</span><span class="position-market-copy"><strong class="position-symbol">${market.symbol}</strong><span class="position-name">${market.name}</span></span></span></td>
       <td><span class="side-pill ${position.side}">${position.side === "buy" ? "BUY / LONG" : "SELL / SHORT"}</span></td>
       <td><strong>${position.quantity.toFixed(quantityPrecision)} ${market.id}</strong><br><span>${money(position.amount)}</span></td>
-      <td class="${pnl >= 0 ? "positive" : "negative"}">${pnl >= 0 ? "+" : "−"}${money(Math.abs(pnl))}</td>
+      <td class="${pnl >= 0 ? "positive" : "negative"}">${pnl >= 0 ? "+" : "âˆ’"}${money(Math.abs(pnl))}</td>
       <td>${state.showingHistory ? `<span class="result-tag ${position.outcome || "closed"}">${outcomeLabel}</span>` : `<button class="close-position" data-position="${position.id}">Close</button>`}</td>`;
 
     if (!state.showingHistory) {
@@ -1248,7 +1248,7 @@ function renderDemoDeposits() {
     const row = document.createElement("tr");
     row.className = "empty-row";
 
-    row.innerHTML = '<td colspan="5"><span class="empty-icon">＋</span><strong>No transactions yet</strong><span>Your deposits and withdrawals will appear here.</span></td>';
+    row.innerHTML = '<td colspan="5"><span class="empty-icon">ï¼‹</span><strong>No transactions yet</strong><span>Your deposits and withdrawals will appear here.</span></td>';
 
     body.append(row);
     return;
@@ -1376,18 +1376,18 @@ function renderTradeResult() {
 
   $("#result-status").textContent = isClosed
     ? pnl > 0
-      ? `TRADE CLOSED · WIN ×${multiplier}`
+      ? `TRADE CLOSED Â· WIN Ã—${multiplier}`
       : pnl < 0
-        ? "TRADE CLOSED · LOSS"
-        : "TRADE CLOSED · BREAK EVEN"
+        ? "TRADE CLOSED Â· LOSS"
+        : "TRADE CLOSED Â· BREAK EVEN"
     : isLive
-      ? "POSITION OPEN · LIVE P&L"
+      ? "POSITION OPEN Â· LIVE P&L"
       : "TRADE NOT EXECUTED";
 
   if (amount) {
     amount.hidden = !isClosed && !isLive;
     if (isClosed || isLive) {
-      amount.textContent = `${pnl > 0 ? "+" : pnl < 0 ? "−" : ""}${money(Math.abs(pnl))}`;
+      amount.textContent = `${pnl > 0 ? "+" : pnl < 0 ? "âˆ’" : ""}${money(Math.abs(pnl))}`;
     }
   }
 }
@@ -1418,7 +1418,7 @@ function waitForMinimumExecutionTime(startedAt) {
       const seconds = Math.ceil(remaining / 1000);
 
       if (remaining > 0) {
-        message.textContent = `Executing order · ${seconds}`;
+        message.textContent = `Executing order Â· ${seconds}`;
         setTimeout(updateCountdown, 100);
       } else {
         message.textContent = "Confirming execution...";
@@ -1569,7 +1569,7 @@ async function placeTrade(side) {
         outcome: position.outcome,
       };
 
-      notification = `Trade ${position.outcome.toUpperCase()}: ${position.pnl >= 0 ? "+" : "−"
+      notification = `Trade ${position.outcome.toUpperCase()}: ${position.pnl >= 0 ? "+" : "âˆ’"
         }${money(Math.abs(position.pnl))}.`;
 
     } else {
@@ -1604,7 +1604,7 @@ async function placeTrade(side) {
         outcome: position.outcome,
       };
 
-      notification = `Trade ${position.outcome.toUpperCase()}: ${position.pnl >= 0 ? "+" : "−"
+      notification = `Trade ${position.outcome.toUpperCase()}: ${position.pnl >= 0 ? "+" : "âˆ’"
         }${money(Math.abs(position.pnl))}.`;
     }
 
@@ -1682,7 +1682,7 @@ async function closePosition(id) {
     renderBalance();
 
     const market = marketById(position.marketId);
-    notification = `Position closed at ${formatExactPrice(market, position.exitPrice)}. P&L: ${position.pnl >= 0 ? "+" : "−"}${money(Math.abs(position.pnl))}.`;
+    notification = `Position closed at ${formatExactPrice(market, position.exitPrice)}. P&L: ${position.pnl >= 0 ? "+" : "âˆ’"}${money(Math.abs(position.pnl))}.`;
   } catch (error) {
     const message = friendlyTradeError(getErrorMessage(error, "Supabase request failed."));
     resultDisplay = {
@@ -1973,7 +1973,7 @@ function updateFundsActionButton() {
   }
 
   if (action === "set") {
-    button.innerHTML = 'Set demo balance <span>→</span>';
+    button.innerHTML = 'Set demo balance <span>â†’</span>';
     if (label) label.textContent = "NEW DEMO BALANCE IN KSH";
     $("#funds-amount").value = Number(state.balance || 0).toFixed(2);
     setFundsCheckoutResult("", false);
@@ -1981,19 +1981,19 @@ function updateFundsActionButton() {
   }
 
   if (action === "withdrawal") {
-    button.innerHTML = 'Withdraw funds <span>→</span>';
+    button.innerHTML = 'Withdraw funds <span>â†’</span>';
     if (label) label.textContent = "AMOUNT IN KSH";
     setFundsCheckoutResult("", false);
     return;
   }
 
   if (usingExternalProvider) {
-    button.innerHTML = 'Continue to payment <span>→</span>';
+    button.innerHTML = 'Continue to payment <span>â†’</span>';
     if (label) label.textContent = "AMOUNT IN KSH";
   } else {
     button.innerHTML = isDemo
-      ? 'Deposit demo funds <span>→</span>'
-      : 'Deposit funds <span>→</span>';
+      ? 'Deposit demo funds <span>â†’</span>'
+      : 'Deposit funds <span>â†’</span>';
     if (label) label.textContent = isDemo ? "DEMO AMOUNT IN KSH" : "AMOUNT IN KSH";
   }
 }
@@ -2089,7 +2089,7 @@ async function submitInternalTransfer(event) {
   } finally {
     state.isSubmittingTransfer = false;
     submitButton.disabled = false;
-    submitButton.innerHTML = "Send transfer <span>→</span>";
+    submitButton.innerHTML = "Send transfer <span>â†’</span>";
   }
 }
 
@@ -2518,7 +2518,7 @@ async function runAiMarketScan() {
     const { signal } = scanSimulatedMarketEntry();
     const probability = Math.floor(Math.random() * 40) + 61; // 61-100
     const label = signal === "buy" ? "BUY" : "SELL";
-    if (status) status.textContent = `${label} signal · ${probability}% win`;
+    if (status) status.textContent = `${label} signal Â· ${probability}% win`;
     else button.textContent = `AI ${label} ${probability}%`;
     button.classList.toggle("is-buy", signal === "buy");
     button.classList.toggle("is-sell", signal === "sell");
@@ -2753,7 +2753,7 @@ function setAuthMode(mode) {
   if (nameInput) nameInput.required = isSignUp;
   if (confirmInput) confirmInput.required = isSignUp;
   if (passwordInput) passwordInput.autocomplete = isSignUp ? "new-password" : "current-password";
-  if (submitButton) submitButton.innerHTML = `${isSignUp ? "Create account" : "Sign in"} <span>→</span>`;
+  if (submitButton) submitButton.innerHTML = `${isSignUp ? "Create account" : "Sign in"} <span>â†’</span>`;
   $$(".auth-tab").forEach((button) => button.classList.toggle("active", button.dataset.authMode === mode));
   if (authError) {
     authError.hidden = true;
@@ -2975,7 +2975,7 @@ async function submitAuth(event) {
 
   const submitButton = $("#auth-submit");
   submitButton.disabled = true;
-  submitButton.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
+  submitButton.textContent = mode === "signup" ? "Creating accountâ€¦" : "Signing inâ€¦";
   try {
     const result = mode === "signup"
       ? await supabaseClient.auth.signUp({
@@ -2988,7 +2988,7 @@ async function submitAuth(event) {
     if (result.error) {
       const message = result.error.message;
       if (mode === "signin" && /invalid login credentials/i.test(message)) {
-        showAuthError("The email or password doesn’t match a registered account. Check the details you used to sign up and try again.");
+        showAuthError("The email or password doesnâ€™t match a registered account. Check the details you used to sign up and try again.");
       } else if (mode === "signin" && /email not confirmed/i.test(message)) {
         showAuthError("Confirm your email using the link sent when you registered, then sign in.");
       } else {
@@ -3009,7 +3009,7 @@ async function submitAuth(event) {
     showAuthError(error instanceof Error ? error.message : "Could not reach Supabase. Check your connection and project settings.");
   } finally {
     submitButton.disabled = false;
-    submitButton.innerHTML = `${mode === "signup" ? "Create account" : "Sign in"} <span>→</span>`;
+    submitButton.innerHTML = `${mode === "signup" ? "Create account" : "Sign in"} <span>â†’</span>`;
   }
 }
 
@@ -3206,9 +3206,78 @@ function initializeInstallPrompt() {
     deferredPrompt = null;
   });
 }
+async function createMessagesPairingCode() {
+  const button = document.getElementById("pair-messages-app");
+  if (!button) return;
+
+  button.disabled = true;
+  setProfileMessage("Generating your Messages pairing code...");
+
+  const messageElement = document.getElementById("profile-message");
+  if (messageElement) messageElement.hidden = false;
+
+  try {
+    if (!supabaseClient) {
+      throw new Error("NexaTrade authentication is unavailable.");
+    }
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+    if (!data.session) {
+      throw new Error("Sign in to NexaTrade before pairing Messages.");
+    }
+
+    const config = window.NEXATRADE_SUPABASE_CONFIG;
+
+    if (!config || !config.url || !config.publishableKey) {
+      throw new Error("Supabase configuration is unavailable.");
+    }
+
+    const response = await fetch(
+      `${config.url}/functions/v1/messages-pair`,
+      {
+        method: "POST",
+        headers: {
+          apikey: config.publishableKey,
+          Authorization: `Bearer ${data.session.access_token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ action: "create" })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not generate pairing code.");
+    }
+
+    const expiry = new Date(result.expires_at).toLocaleTimeString();
+
+    setProfileMessage(
+      `Your Messages pairing code is: ${result.code}. Enter it in the standalone Messages app. It expires at ${expiry}.`,
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Messages pairing error:", error);
+    setProfileMessage(
+      error.message || "Could not generate a pairing code.",
+      "error"
+    );
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function initializeAuth() {
   registerAppServiceWorker();
   initializeInstallPrompt();
+  const pairingButton = document.getElementById("pair-messages-app");
+  if (pairingButton) {
+    pairingButton.addEventListener("click", createMessagesPairingCode);
+  }
 
   const notificationButton = document.getElementById(
     "enable-phone-notifications"

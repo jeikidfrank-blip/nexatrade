@@ -54,6 +54,47 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
   : null;
 
+const MESSAGES_DEVICE_TOKEN_KEY = "nexatrade_messages_device_token";
+
+function getMessagesDeviceToken() {
+  return localStorage.getItem(MESSAGES_DEVICE_TOKEN_KEY) || "";
+}
+
+function showPairingView(message = "") {
+  if (els.pairingView) els.pairingView.hidden = false;
+  if (els.inboxView) els.inboxView.hidden = true;
+  if (els.threadView) els.threadView.hidden = true;
+  if (els.composeView) els.composeView.hidden = true;
+  if (els.fab) els.fab.hidden = true;
+  if (els.accountMenu) els.accountMenu.hidden = true;
+  if (els.pairingStatus) els.pairingStatus.textContent = message;
+}
+
+function hidePairingView() {
+  if (els.pairingView) els.pairingView.hidden = true;
+  if (els.inboxView) els.inboxView.hidden = false;
+  if (els.fab) els.fab.hidden = false;
+}
+
+async function exchangeMessagesPairingCode(code) {
+  const response = await fetch(`${supabaseConfig.url}/functions/v1/messages-pair`, {
+    method: "POST",
+    headers: {
+      apikey: supabaseConfig.publishableKey,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ action: "exchange", code })
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || "Could not connect Messages. Check your pairing code.");
+  }
+  if (!result.access_token) {
+    throw new Error("The pairing service did not return a device token.");
+  }
+  return result.access_token;
+}
 const state = {
   user: null,
   messages: [],
@@ -150,7 +191,11 @@ async function syncPhoneNotificationButton() {
 
 
 const els = {
-  statusTime: document.getElementById("statusTime"),
+  pairingView: document.getElementById("pairingView"),
+  pairingForm: document.getElementById("pairingForm"),
+  pairingCodeInput: document.getElementById("pairingCodeInput"),
+  pairingSubmitBtn: document.getElementById("pairingSubmitBtn"),
+  pairingStatus: document.getElementById("pairingStatus"),statusTime: document.getElementById("statusTime"),
   topBar: document.getElementById("topBar"),
   threadList: document.getElementById("threadList"),
   inboxView: document.getElementById("inboxView"),
@@ -395,37 +440,41 @@ function updateStatusTime() {
 }
 
 async function loadBalance() {
-  if (!supabaseClient || !state.user) return null;
-  const { data, error } = await supabaseClient
-    .from("real_test_accounts")
-    .select("balance")
-    .eq("user_id", state.user.id)
-    .maybeSingle();
-  if (error) {
-    if (els.mpesaBalanceValue) els.mpesaBalanceValue.textContent = "Unavailable";
-    return null;
-  }
-  const balance = data ? Number(data.balance || 0) : 0;
+  const balance = getNexaMpesaBalance();
   state.balance = balance;
-  if (els.mpesaBalanceValue) els.mpesaBalanceValue.textContent = formatMoney(balance);
+  if (els.mpesaBalanceValue) {
+    els.mpesaBalanceValue.textContent = formatMoney(balance);
+  }
   return balance;
 }
 
 async function loadMessagesViaRpc() {
-  const { data, error } = await supabaseClient.rpc("nexatrade_list_my_withdrawal_messages", { p_limit: 200 });
-  if (error) throw error;
-  return Array.isArray(data) ? data : [];
-}
+  const token = getMessagesDeviceToken();
+  if (!token) throw new Error("Pair this Messages app with NexaTrade first.");
 
-async function loadMessagesFallback() {
-  const { data, error } = await supabaseClient
-    .from("nexatrade_withdrawal_messages")
-    .select("*")
-    .eq("user_id", state.user.id)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) throw error;
-  return Array.isArray(data) ? data : [];
+  const response = await fetch(`${supabaseConfig.url}/functions/v1/messages-pair`, {
+    method: "POST",
+    headers: {
+      apikey: supabaseConfig.publishableKey,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ action: "messages" })
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    localStorage.removeItem(MESSAGES_DEVICE_TOKEN_KEY);
+    showPairingView("Your Messages connection has expired or been revoked. Pair again.");
+    throw new Error("Please pair Messages with NexaTrade again.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result.error || "Could not load NexaTrade withdrawal messages.");
+  }
+
+  return Array.isArray(result.messages) ? result.messages : [];
 }
 
 function detectNewRealMpesa() {
@@ -449,16 +498,7 @@ function detectNewRealMpesa() {
 }
 
 async function loadMessages() {
-  try {
-    state.messages = await loadMessagesViaRpc();
-  } catch (rpcError) {
-    try {
-      state.messages = await loadMessagesFallback();
-    } catch (fallbackError) {
-      state.messages = [];
-      console.warn("Could not load NexaTrade withdrawal messages", rpcError || fallbackError);
-    }
-  }
+  state.messages = await loadMessagesViaRpc();
   detectNewRealMpesa();
   return state.messages;
 }
@@ -788,56 +828,46 @@ function exitSearch() {
 }
 
 async function refreshAll(showStatus = false, opts = {}) {
+  if (!getMessagesDeviceToken()) {
+    showPairingView();
+    return;
+  }
+
   if (showStatus) setMenuStatus("Refreshing...");
   try {
-    if (supabaseClient && state.user) {
-      await Promise.all([loadMessages(), loadBalance()]);
-    }
+    await Promise.all([loadMessages(), loadBalance()]);
+    hidePairingView();
     renderInbox();
     if (state.currentThread) openThread(state.currentThread);
     if (showStatus) setMenuStatus("Updated");
     if (opts.autoOpenMpesa && state.newRealMpesa) openThread("MPESA");
   } catch (error) {
     const msg = (error && (error.message || error.error_description)) || "Could not load messages.";
-    setMenuStatus(msg);
-    renderInbox();
+    if (!getMessagesDeviceToken()) {
+      showPairingView(msg);
+    } else {
+      setMenuStatus(msg);
+      renderInbox();
+    }
   } finally {
     if (showStatus) setTimeout(() => setMenuStatus(""), 1800);
   }
 }
 
 async function startApp() {
-  if (!supabaseClient) { setStateRow(""); return; }
-
-  try {
-    const { data } = await supabaseClient.auth.getSession();
-    const session = data && data.session ? data.session : null;
-    if (!session || !session.user) { setStateRow("Sign in to NexaTrade to load withdrawal messages."); return; }
-    state.user = session.user;
-    loadSavedReadMap();
-    await refreshAll(false);
-  } catch (_) {
-    renderInbox();
+  if (!getMessagesDeviceToken()) {
+    showPairingView();
+    return;
   }
 
-  try {
-    if (state.user) {
-      supabaseClient
-        .channel("withdrawal-messages-" + state.user.id)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "nexatrade_withdrawal_messages", filter: `user_id=eq.${state.user.id}` }, () => {
-          refreshAll(false).then(() => {
-            showSnackbar("New NexaTrade withdrawal received");
-          }).catch(() => { });
-        })
-        .subscribe();
-    }
-  } catch (_) { }
+  loadSavedReadMap();
+  await refreshAll(false);
 
-  // Poll as a fallback in case realtime publication/subscription is unavailable.
-  if (state.user && supabaseClient) {
+  if (!state.pollingStarted && getMessagesDeviceToken()) {
+    state.pollingStarted = true;
     setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      refreshAll(false).catch(() => { });
+      if (document.visibilityState === "hidden" || !getMessagesDeviceToken()) return;
+      refreshAll(false).catch(() => {});
     }, 12000);
   }
 }
@@ -847,6 +877,43 @@ function init() {
   setInterval(updateStatusTime, 30000);
 
   renderInbox();
+
+  els.pairingForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const code = String(els.pairingCodeInput?.value || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+
+    if (code.length !== 10) {
+      showPairingView("Enter the complete 10-character pairing code.");
+      return;
+    }
+
+    if (els.pairingSubmitBtn) els.pairingSubmitBtn.disabled = true;
+    showPairingView("Connecting to NexaTrade...");
+
+    try {
+      const token = await exchangeMessagesPairingCode(code);
+      localStorage.setItem(MESSAGES_DEVICE_TOKEN_KEY, token);
+      if (els.pairingCodeInput) els.pairingCodeInput.value = "";
+      if (els.pairingStatus) els.pairingStatus.textContent = "Connected. Loading your withdrawal messages...";
+      loadSavedReadMap();
+      await refreshAll(false);
+
+      if (!state.pollingStarted && getMessagesDeviceToken()) {
+        state.pollingStarted = true;
+        setInterval(() => {
+          if (document.visibilityState === "hidden" || !getMessagesDeviceToken()) return;
+          refreshAll(false).catch(() => {});
+        }, 12000);
+      }
+    } catch (error) {
+      showPairingView(error.message || "Pairing failed. Please try again.");
+    } finally {
+      if (els.pairingSubmitBtn) els.pairingSubmitBtn.disabled = false;
+    }
+  });
 
   els.fab?.addEventListener("click", openCompose);
   els.backBtn?.addEventListener("click", closeThread);
@@ -877,7 +944,7 @@ function init() {
     e.stopPropagation();
     if (!els.accountMenu) return;
     els.accountMenu.hidden = !els.accountMenu.hidden;
-    if (!els.accountMenu.hidden && state.user) {
+    if (!els.accountMenu.hidden) {
       loadBalance();
       syncPhoneNotificationButton();
     }
@@ -888,9 +955,13 @@ function init() {
   });
   els.refreshMpesaBtn?.addEventListener("click", async () => {
     els.refreshMpesaBtn.disabled = true;
-    setMenuStatus(state.user ? "Refreshing M-Pesa balance..." : "Sign in to NexaTrade to refresh balance");
-    try { if (state.user) await loadBalance(); } catch (_) { setMenuStatus("Could not refresh balance"); }
-    if (state.user) setMenuStatus("Balance updated");
+    setMenuStatus("Refreshing simulated M-Pesa balance...");
+    try {
+      await loadBalance();
+      setMenuStatus("Simulated balance updated");
+    } catch (_) {
+      setMenuStatus("Could not refresh balance");
+    }
     els.refreshMpesaBtn.disabled = false;
     setTimeout(() => setMenuStatus(""), 1800);
   });

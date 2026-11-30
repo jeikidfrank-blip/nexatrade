@@ -1339,3 +1339,91 @@ a.mpesa-inline-link {
 .mpesa-bubble-action {
   transform: none !important;
 }
+/* Standalone Messages pairing screen */
+.pairing-view {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  background: var(--bg);
+}
+
+.pairing-view[hidden] {
+  display: none !important;
+}
+
+.pairing-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 28px 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.pairing-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #8ab4f8;
+  color: #202124;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.pairing-card h2 {
+  margin-bottom: 12px;
+  font-size: 22px;
+}
+
+.pairing-card > p {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pairing-card .pairing-note {
+  color: #8ab4f8;
+  font-size: 13px;
+}
+
+.pairing-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+  text-align: left;
+}
+
+.pairing-form label {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.pairing-form input {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+
+.pairing-form button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.pairing-status {
+  min-height: 20px;
+  margin-top: 14px !important;
+  color: #8ab4f8 !important;
+  overflow-wrap: anywhere;
+}
+
+.pairing-help {
+  margin-top: 18px !important;
+  font-size: 12px !important;
+}

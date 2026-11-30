@@ -2,3 +2,6 @@ project_id = "itqcevznvmqpewksipvo"
 
 [functions.withdrawal-push]
 verify_jwt = false
+
+[functions.messages-pair]
+verify_jwt = false
