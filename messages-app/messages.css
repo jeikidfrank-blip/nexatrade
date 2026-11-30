@@ -1436,3 +1436,50 @@ a.mpesa-inline-link {
   margin-bottom: 8px !important;
 }
 
+/* FINAL FIX: M-PESA image must sit fully below the SMS bubble */
+.mpesa-detail-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  gap: 8px !important;
+}
+
+.mpesa-bubble-row {
+  display: flex !important;
+  width: 100% !important;
+  height: auto !important;
+  flex: none !important;
+  overflow: visible !important;
+}
+
+.mpesa-rich-wrap {
+  display: block !important;
+  position: relative !important;
+  width: min(100%, 240px) !important;
+  height: auto !important;
+  flex: none !important;
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  z-index: 2 !important;
+}
+
+.mpesa-rich-card-image {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: hidden !important;
+  background: #1b5e20 !important;
+}
+
+.mpesa-rich-image {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+}
