@@ -4,14 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090d12">
-    <title>NexaTrade | Admin Dashboard</title>
-    <link rel="manifest" href="../manifest.webmanifest">
+    <title>NexaTrade Admin | Dashboard</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="NexaTrade Admin">
+    <link rel="manifest" href="admin.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="../nexatrade-icon-32.png">
     <link rel="apple-touch-icon" href="../nexatrade-icon-180.png">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
     <script src="dashboard.js" defer></script>
+    <script src="admin-pwa.js" defer></script>
 </head>
 <body class="admin-body">
     <div class="admin-shell">
@@ -25,10 +28,12 @@
             </div>
             <div class="header-actions">
                 <div class="header-chip">Live operations</div>
+                <button class="secondary-button" type="button" data-admin-install>Install Admin App</button>
                 <button id="refreshAll" class="secondary-button" type="button">Refresh all</button>
                 <button id="logoutButton" class="logout-button" type="button">Sign out</button>
             </div>
         </header>
+        <p class="admin-install-help dashboard-install-help" data-admin-install-help role="status" aria-live="polite" hidden></p>
 
         <section class="hero-panel glass-panel">
             <div class="hero-copy">

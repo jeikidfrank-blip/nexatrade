@@ -5,14 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090d12">
-    <title>NexaTrade | Admin Login</title>
-    <link rel="manifest" href="../manifest.webmanifest">
+    <title>NexaTrade Admin | Login</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="NexaTrade Admin">
+    <link rel="manifest" href="admin.webmanifest">
     <link rel="icon" type="image/png" sizes="32x32" href="../nexatrade-icon-32.png">
     <link rel="apple-touch-icon" href="../nexatrade-icon-180.png">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase-config.js"></script>
     <script src="admin.js" defer></script>
+    <script src="admin-pwa.js" defer></script>
 </head>
 
 <body>
@@ -50,6 +53,11 @@
             <div class="security-note">
                 <span>🔒</span>
                 Protected administrator access
+            </div>
+
+            <div class="admin-install-tools">
+                <button class="secondary-button admin-install-button" type="button" data-admin-install>Install Admin App</button>
+                <p class="admin-install-help" data-admin-install-help role="status" aria-live="polite" hidden></p>
             </div>
 
             <a href="../index.html" class="back-link">← Back to NexaTrade</a>

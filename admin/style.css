@@ -216,6 +216,26 @@ button:disabled {
     font-size: 12px;
 }
 
+.admin-install-tools {
+    margin-top: 14px;
+}
+
+.admin-install-button {
+    width: 100%;
+}
+
+.admin-install-help {
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.dashboard-install-help {
+    margin: -8px 0 14px;
+    text-align: right;
+}
+
 .back-link {
     display: block;
     text-align: center;
