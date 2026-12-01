@@ -256,7 +256,7 @@ begin
 
 v_code := upper(substr(regexp_replace(v_reference, '[^A-Za-z0-9]', '', 'g'), 1, 10));
 v_created_at := clock_timestamp();
-v_body := 'TEST CONFIRMATION (SIMULATED - NO REAL M-PESA TRANSFER)' || E'\n' ||
+v_body := 'TEST' || E'\n' ||
           v_code || E'\n' ||
           'Confirmed.You have' || E'\n' ||
           'received USD ' || trim(to_char(v_amount, 'FM999,999,999,990.00')) || ' from' || E'\n' ||
