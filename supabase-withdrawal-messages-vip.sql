@@ -66,6 +66,7 @@ create policy "Users manage own push subscriptions"
 
 revoke all on public.nexatrade_push_subscriptions from public, anon, authenticated;
 grant select, insert, update, delete on public.nexatrade_push_subscriptions to authenticated;
+grant select, insert, update, delete on public.nexatrade_push_subscriptions to service_role;
 
 -- 2) Resolve current user's account/profile info (account type, vip flag, phone)
 create or replace function public.nexatrade_get_my_account()
