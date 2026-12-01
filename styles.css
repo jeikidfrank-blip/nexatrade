@@ -5199,3 +5199,37 @@ section.internal-transfer-panel form#internal-transfer-form>label>input {
 section.internal-transfer-panel form#internal-transfer-form {
   display: block !important;
 }
+
+@media (max-width: 600px) {
+  #transfer-view .internal-transfer-panel {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 16px;
+  }
+
+  #transfer-view form#internal-transfer-form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  #transfer-view form#internal-transfer-form > label {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    margin: 0 !important;
+    gap: 7px !important;
+  }
+
+  #transfer-view form#internal-transfer-form > label > span {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  #transfer-view form#internal-transfer-form > label > input {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0;
+    box-sizing: border-box !important;
+  }
+}

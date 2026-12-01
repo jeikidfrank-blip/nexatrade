@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexatrade-app-v2";
+const CACHE_NAME = "nexatrade-app-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
