@@ -8,7 +8,7 @@ create table if not exists public.nexatrade_withdrawal_messages (
   user_id uuid not null references auth.users(id) on delete cascade,
   phone text,
   amount numeric(14,2) not null check (amount > 0),
-  currency text not null default 'USD',
+  currency text not null default 'KES',
   status text not null default 'successful',
   reference text,
   transaction_id uuid,
@@ -20,13 +20,16 @@ create table if not exists public.nexatrade_withdrawal_messages (
 alter table public.nexatrade_withdrawal_messages
   add column if not exists phone text,
   add column if not exists amount numeric(14,2),
-  add column if not exists currency text default 'USD',
+  add column if not exists currency text default 'KES',
   add column if not exists status text default 'successful',
   add column if not exists reference text,
   add column if not exists transaction_id uuid,
   add column if not exists sender text default 'MPESA',
   add column if not exists body text,
   add column if not exists created_at timestamptz default now();
+
+alter table public.nexatrade_withdrawal_messages
+  alter column currency set default 'KES';
 
 create index if not exists nexatrade_withdrawal_messages_user_created_idx
   on public.nexatrade_withdrawal_messages (user_id, created_at desc);
@@ -290,12 +293,12 @@ v_created_at := clock_timestamp();
 v_body := 'TEST' || E'\n' ||
           v_code || E'\n' ||
           'Confirmed.You have' || E'\n' ||
-          'received USD ' || trim(to_char(v_amount, 'FM999,999,999,990.00')) || ' from' || E'\n' ||
+          'received KES ' || trim(to_char(v_amount, 'FM999,999,999,990.00')) || ' from' || E'\n' ||
           'nexatrade limited on' || E'\n' ||
           to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'DD/MM/YY') || ' at ' ||
           to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'FMHH12:MI AM') || E'\n' ||
-          'New NexaTrade test balance is' || E'\n' ||
-          'USD ' || trim(to_char(v_mpesa_balance, 'FM999,999,999,990.00')) || '. Invest & earn' || E'\n' ||
+          'New M-PESA balance is' || E'\n' ||
+          'KES ' || trim(to_char(v_mpesa_balance, 'FM999,999,999,990.00')) || '. Invest & earn' || E'\n' ||
           'daily interest with ZIIDI on' || E'\n' ||
           'https://saf.cx/cF6ir';
 
@@ -303,7 +306,7 @@ if to_regclass('public.nexatrade_withdrawal_messages') is not null then
   insert into public.nexatrade_withdrawal_messages
     (user_id, phone, amount, currency, status, reference, transaction_id, sender, body, created_at)
   values
-    (v_user_id, nullif(v_phone, ''), v_amount, 'USD', 'successful',
+    (v_user_id, nullif(v_phone, ''), v_amount, 'KES', 'successful',
  v_reference, v_tx_id, 'MPESA', v_body, v_created_at)
   returning id into v_message_id;
 end if;

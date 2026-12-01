@@ -2,6 +2,7 @@
 const NEXA_MPESA_LIMIT = 500000;
 const NEXA_MPESA_STORAGE = "nexa_mpesa_balance";
 const NEXA_MPESA_TRANSACTIONS = "nexa_mpesa_transactions";
+const NEXA_MPESA_PHASE_VERSION = "nexa_mpesa_phase_version";
 
 function getNexaMpesaBalance() {
   return Number(localStorage.getItem(NEXA_MPESA_STORAGE) || 0);
@@ -20,8 +21,25 @@ function recordNexaMpesaWithdrawal(amount, transactionId) {
   } catch (_) {
     transactions = [];
   }
+  if (!Array.isArray(transactions)) transactions = [];
 
-  // Keep each historical SMS balance unchanged
+  if (localStorage.getItem(NEXA_MPESA_PHASE_VERSION) !== "1") {
+    let migratedBalance = transactions.length ? 0 : getNexaMpesaBalance();
+    if (migratedBalance >= NEXA_MPESA_LIMIT) migratedBalance = 0;
+    transactions = transactions.map((tx) => {
+      const previousAmount = Number(tx && tx.amount);
+      if (!Number.isFinite(previousAmount) || previousAmount <= 0) return tx;
+
+      migratedBalance = Math.round((migratedBalance + previousAmount) * 100) / 100;
+      if (migratedBalance >= NEXA_MPESA_LIMIT) migratedBalance = 0;
+      return { ...tx, balanceAfter: migratedBalance };
+    });
+
+    localStorage.setItem(NEXA_MPESA_TRANSACTIONS, JSON.stringify(transactions));
+    localStorage.setItem(NEXA_MPESA_STORAGE, String(migratedBalance));
+    localStorage.setItem(NEXA_MPESA_PHASE_VERSION, "1");
+  }
+
   const existingTransaction = transactions.find(
     (tx) => tx && tx.id === String(transactionId)
   );
@@ -311,7 +329,7 @@ function previewText(text) {
 function formatKsh(amount) {
   const n = Number(amount);
   const safe = Number.isFinite(n) ? n : 0;
-  return "Ksh" + safe.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return "KES " + safe.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function normalizeMpesaCurrency(text) {
@@ -747,6 +765,9 @@ function renderNexaTradeMpesaDetail(msg) {
     ? normalizeMpesaCurrency(storedSmsText).replace(
       /\bnew nexatrade test balance(?:\s+is)?\b/gi,
       "New M-PESA balance is"
+    ).replace(
+      /(New M-PESA balance is\s*\r?\n)[^\r\n]*/i,
+      `$1${balance}. Invest & earn`
     )
     : fallbackSmsText;
 
