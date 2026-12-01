@@ -1473,3 +1473,8 @@ a.mpesa-inline-link {
   padding-bottom: 2px !important;
 }
 
+/* Crop the preview image's blank top edge so its green card starts 1px below the text. */
+.mpesa-rich-image {
+  margin-top: -2.8% !important;
+}
+
