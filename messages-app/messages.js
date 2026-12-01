@@ -100,6 +100,7 @@ const state = {
   messages: [],
   balance: null,
   currentThread: null,
+  threadScrollPositions: new Map(),
   searchQuery: "",
   selectionMode: false,
   selected: new Set(),
@@ -693,6 +694,8 @@ function updateMpesaAlert() {
 }
 
 function openThread(sender) {
+  if (state.currentThread) saveCurrentThreadScroll();
+  const savedScrollPosition = state.threadScrollPositions.get(sender) || null;
   state.currentThread = sender;
   const thread = getDisplayThreads().find((t) => t.sender === sender) || buildScreenshotThreads(groupMessagesBySender(state.messages).find((t) => String(t.sender).toUpperCase() === "MPESA")?.items || null).find((t) => t.sender === sender);
   if (!thread) return;
@@ -724,7 +727,7 @@ function openThread(sender) {
       els.threadFooter.textContent = "Text message • NexaTrade withdrawal inbox";
     }
   }
-  renderBubbles(thread.items || [], thread);
+  renderBubbles(thread.items || [], thread, savedScrollPosition);
   renderInbox(); // update badges/read state behind
   if (els.inboxView) els.inboxView.hidden = true; // keep thread visible
 }
@@ -806,7 +809,18 @@ function syncMpesaRichCardWidths() {
   });
 }
 
-function renderBubbles(items, thread) {
+function saveCurrentThreadScroll() {
+  const list = els.bubbleList;
+  if (!list || !state.currentThread) return;
+
+  const distanceFromBottom = list.scrollHeight - list.clientHeight - list.scrollTop;
+  state.threadScrollPositions.set(state.currentThread, {
+    scrollTop: list.scrollTop,
+    wasAtBottom: distanceFromBottom <= 24
+  });
+}
+
+function renderBubbles(items, thread, savedScrollPosition = null) {
   if (!els.bubbleList) return;
 
   els.bubbleList.innerHTML = "";
@@ -827,12 +841,24 @@ function renderBubbles(items, thread) {
   });
 
   syncMpesaRichCardWidths();
-  els.bubbleList.scrollTop = els.bubbleList.scrollHeight;
+  if (savedScrollPosition?.wasAtBottom) {
+    els.bubbleList.scrollTop = els.bubbleList.scrollHeight;
+  } else if (savedScrollPosition) {
+    const maxScrollTop = Math.max(0, els.bubbleList.scrollHeight - els.bubbleList.clientHeight);
+    els.bubbleList.scrollTop = Math.min(
+      Math.max(0, savedScrollPosition.scrollTop),
+      maxScrollTop
+    );
+  } else {
+    els.bubbleList.scrollTop = els.bubbleList.scrollHeight;
+  }
+  saveCurrentThreadScroll();
 }
 
 
 
 function closeThread() {
+  saveCurrentThreadScroll();
   state.currentThread = null;
   if (els.threadSub) els.threadSub.hidden = false;
   if (els.threadFooter) {
@@ -920,6 +946,7 @@ function init() {
   updateStatusTime();
   setInterval(updateStatusTime, 30000);
   window.addEventListener("resize", syncMpesaRichCardWidths);
+  els.bubbleList?.addEventListener("scroll", saveCurrentThreadScroll, { passive: true });
 
   renderInbox();
 
@@ -1014,16 +1041,20 @@ function init() {
   els.enableNotificationsBtn?.addEventListener("click", async () => {
     els.enableNotificationsBtn.disabled = true;
     setMenuStatus("Enabling phone notifications...");
+    let notificationError = "";
     try {
       await enablePhoneNotifications();
       els.enableNotificationsBtn.textContent = "Phone notifications enabled";
       setMenuStatus("Phone notifications are enabled");
     } catch (error) {
       console.error("Could not enable phone notifications:", error);
-      setMenuStatus(error instanceof Error ? error.message : "Could not enable phone notifications.");
+      notificationError = error instanceof Error ? error.message : "Could not enable phone notifications.";
     } finally {
       els.enableNotificationsBtn.disabled = false;
     }
+    if (els.accountMenu) els.accountMenu.hidden = true;
+    openThread("MPESA");
+    if (notificationError) showSnackbar(notificationError);
   });
   if (!state.appStarted) { state.appStarted = true; startApp(); }
 }
