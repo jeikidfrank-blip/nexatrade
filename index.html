@@ -192,6 +192,7 @@
                 <input id="profile-phone" type="tel" autocomplete="tel" placeholder="0712345678" />
               </label>
               <p class="profile-message" id="profile-message" hidden></p>
+            </form>
 
               <button class="nav-link" id="enable-phone-notifications" type="button">
                 Enable Phone Notifications
@@ -522,68 +523,34 @@
           <div class="transfer-page-heading">
             <span class="transfer-page-eyebrow">REAL-SIM WALLET</span>
             <h1>Transfer Funds</h1>
-            <p>Transfer funds securely to another registered NexaTrade.online account.</p>
+            <p>Send simulated funds to a registered NexaTrade phone number.</p>
           </div>
           <div class="transfer-page-content">
             <section class="panel internal-transfer-panel transfer-member-panel">
-              <h2>Transfer to a member</h2>
-              <p class="transfer-card-description">Search by registered phone number, username or full name. Confirm the matched account before sending.</p>
+              <h2>Send funds</h2>
               <div class="internal-transfer-balance">
                 <span>Available Real-Sim balance</span>
                 <strong id="internal-transfer-balance">KSh 0.00</strong>
               </div>
-              <form class="transfer-recipient-search" id="transfer-recipient-search-form">
-                <label for="transfer-recipient-identifier">Registered phone number, username or full name</label>
-                <div class="transfer-recipient-controls">
-                  <input id="transfer-recipient-identifier" type="text" autocomplete="off"
-                    placeholder="e.g. phone number, username or full name" required />
-                  <button class="transfer-find-button" id="find-transfer-recipient" type="submit">Find recipient</button>
-                </div>
-              </form>
-              <p class="internal-transfer-error" id="internal-transfer-error" role="alert" hidden></p>
-              <div class="transfer-recipient-match" id="transfer-recipient-match" aria-live="polite" hidden>
-                <div>
-                  <span>Recipient account found</span>
-                  <strong id="transfer-recipient-match-value"></strong>
-                </div>
-                <p>Confirm this matched identifier is the intended recipient before sending.</p>
-              </div>
               <form id="internal-transfer-form" class="internal-transfer-form">
-                <label id="transfer-amount-field" hidden>
+                <label>
+                  <span>Recipient's registered phone number</span>
+                  <input id="transfer-recipient-identifier" type="tel" inputmode="tel" autocomplete="tel"
+                    maxlength="24" placeholder="+254 7XX XXX XXX" required />
+                </label>
+                <label>
                   <span>Transfer amount (KSh)</span>
                   <input id="transfer-amount" type="number" min="0.01" step="0.01" inputmode="decimal"
-                    placeholder="100.00" required disabled />
+                    placeholder="100.00" required />
                 </label>
-                <button class="trade-submit buy-submit" id="submit-internal-transfer" type="submit" hidden disabled>
-                  Confirm transfer <span>→</span>
+                <p class="internal-transfer-error" id="internal-transfer-error" role="alert" hidden></p>
+                <button class="trade-submit buy-submit" id="submit-internal-transfer" type="submit">
+                  Send simulated funds <span>→</span>
                 </button>
               </form>
             </section>
-            <section class="panel transfer-safety-panel">
-              <h2>Transfer safely</h2>
-              <p>Always verify the matched recipient before sending. Transfers are final once confirmed. These are simulated funds and do not move real money.</p>
-              <dl class="transfer-safety-list">
-                <div><dt>From</dt><dd>Real-Sim balance</dd></div>
-                <div><dt>To</dt><dd>Recipient Real-Sim balance</dd></div>
-                <div><dt>Fee</dt><dd>No fee</dd></div>
-                <div><dt>Processing</dt><dd>Secure, one-time transfer</dd></div>
-              </dl>
-            </section>
-            <section class="panel transfer-history-panel">
-              <div class="transfer-history-heading">
-                <h2>Transfer history</h2>
-                <button class="transfer-history-refresh" id="refresh-transfer-history" type="button">Refresh</button>
-              </div>
-              <div class="transfer-history-scroll">
-                <table class="transfer-history-table">
-                  <thead>
-                    <tr><th>Direction</th><th>Member</th><th>Amount</th><th>Fee</th></tr>
-                  </thead>
-                  <tbody id="transfer-history-body">
-                    <tr class="transfer-history-empty"><td colspan="4">No transfers yet.</td></tr>
-                  </tbody>
-                </table>
-              </div>
+            <section class="panel transfer-safety-panel" aria-label="Transfer information">
+              <p>Transfers are final after confirmation. Only registered accounts with a Real-Sim account can receive funds. No real money is moved.</p>
             </section>
           </div>
         </section>

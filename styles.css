@@ -5136,111 +5136,13 @@ select {
   }
 }
 
-/* Internal transfer form: properly stacked fields */
-.internal-transfer-form {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  width: 100%;
-  gap: 16px;
-  margin-top: 18px;
-}
-
-.internal-transfer-form label {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  width: 100% !important;
-  min-width: 0;
-  gap: 7px;
-}
-
-.internal-transfer-form label>span {
-  display: block;
-  width: 100%;
-  line-height: 1.4;
-  font-size: 12px;
-  letter-spacing: .5px;
-}
-
-.internal-transfer-form input {
-  display: block;
-  width: 100% !important;
-  min-width: 0;
-  min-height: 48px;
-  box-sizing: border-box;
-}
-
-.internal-transfer-form button {
-  width: 100%;
-  min-height: 52px;
-}
-
-/* Force internal transfer fields onto separate lines */
-section.internal-transfer-panel form#internal-transfer-form>label {
-  display: block !important;
-  width: 100% !important;
-  margin: 0 0 16px !important;
-}
-
-section.internal-transfer-panel form#internal-transfer-form>label>span {
-  display: block !important;
-  width: 100% !important;
-  margin-bottom: 7px;
-}
-
-section.internal-transfer-panel form#internal-transfer-form>label>input {
-  display: block !important;
-  width: 100% !important;
-  min-height: 48px;
-  box-sizing: border-box !important;
-}
-
-section.internal-transfer-panel form#internal-transfer-form {
-  display: block !important;
-}
-
-@media (max-width: 600px) {
-  #transfer-view .internal-transfer-panel {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 16px;
-  }
-
-  #transfer-view form#internal-transfer-form {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 14px !important;
-  }
-
-  #transfer-view form#internal-transfer-form > label {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    width: 100% !important;
-    margin: 0 !important;
-    gap: 7px !important;
-  }
-
-  #transfer-view form#internal-transfer-form > label > span {
-    display: block !important;
-    width: 100% !important;
-  }
-
-  #transfer-view form#internal-transfer-form > label > input {
-    display: block !important;
-    width: 100% !important;
-    min-width: 0;
-    box-sizing: border-box !important;
-  }
-}
-
 #transfer-view .transfer-page-heading,
 #transfer-view .transfer-page-content {
   width: min(100%, 720px);
 }
 
 #transfer-view .transfer-page-heading {
-  margin-bottom: 26px;
+  margin-bottom: 16px;
 }
 
 #transfer-view .transfer-page-eyebrow {
@@ -5251,7 +5153,7 @@ section.internal-transfer-panel form#internal-transfer-form {
 }
 
 #transfer-view .transfer-page-heading h1 {
-  margin: 12px 0;
+  margin: 8px 0;
   color: var(--text);
   font-family: var(--font-display);
   font-size: clamp(30px, 5vw, 38px);
@@ -5259,7 +5161,6 @@ section.internal-transfer-panel form#internal-transfer-form {
 }
 
 #transfer-view .transfer-page-heading p,
-#transfer-view .transfer-card-description,
 #transfer-view .transfer-safety-panel > p {
   max-width: 620px;
   color: var(--muted);
@@ -5267,28 +5168,25 @@ section.internal-transfer-panel form#internal-transfer-form {
   line-height: 1.6;
 }
 
-#transfer-view .transfer-page-heading p,
-#transfer-view .transfer-card-description {
+#transfer-view .transfer-page-heading p {
   margin: 0;
 }
 
 #transfer-view .transfer-page-content {
   display: grid;
-  gap: 18px;
+  gap: 12px;
 }
 
 #transfer-view .transfer-member-panel,
-#transfer-view .transfer-safety-panel,
-#transfer-view .transfer-history-panel {
+#transfer-view .transfer-safety-panel {
   box-sizing: border-box;
   max-width: none;
-  padding: 24px;
+  padding: 20px;
   border-radius: 14px;
 }
 
 #transfer-view .transfer-member-panel h2,
-#transfer-view .transfer-safety-panel h2,
-#transfer-view .transfer-history-panel h2 {
+#transfer-view .transfer-safety-panel h2 {
   margin: 0;
   color: var(--text);
   font-family: var(--font-display);
@@ -5304,8 +5202,8 @@ section.internal-transfer-panel form#internal-transfer-form {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 22px 0 26px;
-  padding: 17px 18px;
+  margin: 16px 0 18px;
+  padding: 14px 16px;
   border-radius: 16px;
   background: var(--surface);
 }
@@ -5323,109 +5221,14 @@ section.internal-transfer-panel form#internal-transfer-form {
   white-space: nowrap;
 }
 
-#transfer-view .transfer-recipient-search {
-  display: grid;
-  gap: 9px;
-}
-
-#transfer-view .transfer-recipient-search label {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-#transfer-view .transfer-recipient-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-}
-
-#transfer-view .transfer-recipient-controls input {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  padding: 0 15px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--input-bg);
-  color: var(--text);
-  font: inherit;
-}
-
-#transfer-view .transfer-recipient-controls input:focus,
+#transfer-view #transfer-recipient-identifier:focus,
 #transfer-view #transfer-amount:focus {
   border-color: var(--accent);
   outline: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-#transfer-view .transfer-find-button,
-#transfer-view .transfer-history-refresh {
-  min-height: 48px;
-  padding: 0 17px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-#transfer-view .transfer-find-button:hover,
-#transfer-view .transfer-history-refresh:hover {
-  border-color: var(--accent);
-}
-
-#transfer-view .transfer-find-button:disabled,
-#transfer-view .transfer-history-refresh:disabled {
-  cursor: wait;
-  opacity: .65;
-}
-
-#transfer-view .transfer-recipient-match {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-top: 18px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-#transfer-view .transfer-recipient-match[hidden],
-#transfer-view #transfer-amount-field[hidden],
-#transfer-view #submit-internal-transfer[hidden] {
-  display: none !important;
-}
-
-#transfer-view .transfer-recipient-match > div {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-#transfer-view .transfer-recipient-match span {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-#transfer-view .transfer-recipient-match strong {
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
-
-#transfer-view .transfer-recipient-match p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: right;
-}
-
 #transfer-view .internal-transfer-error {
-  margin: 12px 0 0;
+  margin: 0;
   color: var(--red);
   font-size: 13px;
   line-height: 1.5;
@@ -5437,14 +5240,14 @@ section.internal-transfer-panel form#internal-transfer-form {
   margin-top: 18px;
 }
 
-#transfer-view .internal-transfer-form #transfer-amount-field:not([hidden]) {
+#transfer-view .internal-transfer-form > label {
   display: grid !important;
   gap: 8px;
   width: 100%;
   margin: 0;
 }
 
-#transfer-view .internal-transfer-form #transfer-amount-field > span {
+#transfer-view .internal-transfer-form > label > span {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
@@ -5452,6 +5255,7 @@ section.internal-transfer-panel form#internal-transfer-form {
   letter-spacing: 0;
 }
 
+#transfer-view #transfer-recipient-identifier,
 #transfer-view #transfer-amount {
   box-sizing: border-box;
   width: 100%;
@@ -5467,120 +5271,26 @@ section.internal-transfer-panel form#internal-transfer-form {
 #transfer-view #submit-internal-transfer {
   width: 100%;
   min-height: 52px;
-  margin-top: 2px;
   border-radius: 12px;
 }
 
 #transfer-view .transfer-safety-panel > p {
-  margin: 12px 0 20px;
-}
-
-#transfer-view .transfer-safety-list {
-  display: grid;
-  gap: 0;
   margin: 0;
-  padding: 13px 18px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--surface);
-}
-
-#transfer-view .transfer-safety-list > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 9px 0;
-}
-
-#transfer-view .transfer-safety-list dt {
-  color: var(--muted);
-}
-
-#transfer-view .transfer-safety-list dd {
-  margin: 0;
-  color: var(--text);
-  font-weight: 700;
-  text-align: right;
-}
-
-#transfer-view .transfer-history-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-#transfer-view .transfer-history-refresh {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  background: transparent;
-  color: var(--accent-2);
-  font-size: 13px;
-}
-
-#transfer-view .transfer-history-scroll {
-  overflow-x: auto;
-}
-
-#transfer-view .transfer-history-table {
-  width: 100%;
-  min-width: 460px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-#transfer-view .transfer-history-table th {
-  padding: 11px 10px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: .5px;
-  text-transform: uppercase;
-}
-
-#transfer-view .transfer-history-table td {
-  padding: 13px 10px;
-  border-bottom: 1px solid var(--line-soft);
-  color: var(--text);
-  font-size: 13px;
-}
-
-#transfer-view .transfer-history-table td:nth-child(2) {
-  max-width: 220px;
-  overflow-wrap: anywhere;
-}
-
-#transfer-view .transfer-history-received {
-  color: var(--accent) !important;
-}
-
-#transfer-view .transfer-history-sent {
-  color: var(--accent-3) !important;
-}
-
-#transfer-view .transfer-history-empty td {
-  padding: 20px 10px;
-  color: var(--muted);
-  text-align: center;
 }
 
 @media (max-width: 600px) {
   #transfer-view .transfer-page-heading {
-    margin-bottom: 20px;
+    margin-bottom: 12px;
   }
 
   #transfer-view .transfer-page-heading p,
-  #transfer-view .transfer-card-description,
   #transfer-view .transfer-safety-panel > p {
     font-size: 14px;
   }
 
   #transfer-view .transfer-member-panel,
-  #transfer-view .transfer-safety-panel,
-  #transfer-view .transfer-history-panel {
-    padding: 18px;
+  #transfer-view .transfer-safety-panel {
+    padding: 16px;
   }
 
   #transfer-view .internal-transfer-balance {
@@ -5595,32 +5305,7 @@ section.internal-transfer-panel form#internal-transfer-form {
     font-size: 18px;
   }
 
-  #transfer-view .transfer-recipient-controls {
-    gap: 8px;
-  }
-
-  #transfer-view .transfer-find-button {
-    min-height: 48px;
-    padding: 0 12px;
+  #transfer-view .transfer-safety-panel > p {
     font-size: 12px;
-  }
-
-  #transfer-view .transfer-recipient-match {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  #transfer-view .transfer-recipient-match p {
-    text-align: left;
-  }
-
-  #transfer-view .transfer-safety-list {
-    padding: 10px 13px;
-  }
-
-  #transfer-view .transfer-safety-list > div {
-    gap: 10px;
-    font-size: 13px;
   }
 }

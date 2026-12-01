@@ -30,9 +30,7 @@ function recordNexaMpesaWithdrawal(amount, transactionId) {
     return Number(existingTransaction.balanceAfter || 0);
   }
 
-  let balance = getNexaMpesaBalance() + value;
-
-  // Reset when the limit is reached
+  let balance = Math.round((getNexaMpesaBalance() + value) * 100) / 100;
   if (balance >= NEXA_MPESA_LIMIT) {
     balance = 0;
   }

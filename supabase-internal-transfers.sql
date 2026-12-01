@@ -44,7 +44,11 @@ begin
   end if;
 
   if p_recipient_identifier is null or btrim(p_recipient_identifier) = '' then
-    raise exception 'Enter the recipient username or phone number.';
+    raise exception 'Enter the recipient phone number.';
+  end if;
+
+  if btrim(p_recipient_identifier) !~ '^\+?[0-9(). -]+$' then
+    raise exception 'Enter a valid phone number.';
   end if;
 
   if p_amount is null
@@ -77,48 +81,40 @@ begin
     v_phone_key := substring(v_phone_key from 2);
   end if;
 
+  if length(v_phone_key) < 7 or length(v_phone_key) > 15 then
+    raise exception 'Enter a valid phone number.';
+  end if;
+
   for v_recipient in
     select u.id, u.phone, u.raw_user_meta_data
       from auth.users as u
-     where u.id <> v_sender_id
-       and (
-         lower(btrim(coalesce(u.raw_user_meta_data ->> 'username', ''))) = lower(btrim(p_recipient_identifier))
-         or lower(btrim(coalesce(u.raw_user_meta_data ->> 'full_name', ''))) = lower(btrim(p_recipient_identifier))
-         or lower(btrim(coalesce(u.raw_user_meta_data ->> 'name', ''))) = lower(btrim(p_recipient_identifier))
-         or (
-           v_phone_key <> ''
-           and exists (
-             select 1
-               from (values
-                 (u.phone),
-                 (u.raw_user_meta_data ->> 'phone'),
-                 (u.raw_user_meta_data ->> 'phone_number')
-               ) as phone_values(raw_phone)
-               cross join lateral (
-                 select regexp_replace(coalesce(phone_values.raw_phone, ''), '[^0-9]', '', 'g') as digits
-               ) as phone_digits
-               cross join lateral (
-                 select case
-                   when left(phone_digits.digits, 3) = '254' then substring(phone_digits.digits from 4)
-                   when left(phone_digits.digits, 1) = '0' then substring(phone_digits.digits from 2)
-                   else phone_digits.digits
-                 end as phone_key
-               ) as normalized_phone
-              where normalized_phone.phone_key = v_phone_key
-           )
-         )
+     where exists (
+         select 1
+           from (values
+             (u.phone),
+             (u.raw_user_meta_data ->> 'phone'),
+             (u.raw_user_meta_data ->> 'phone_number')
+           ) as phone_values(raw_phone)
+           cross join lateral (
+             select regexp_replace(coalesce(phone_values.raw_phone, ''), '[^0-9]', '', 'g') as digits
+           ) as phone_digits
+           cross join lateral (
+             select case
+               when left(phone_digits.digits, 3) = '254' then substring(phone_digits.digits from 4)
+               when left(phone_digits.digits, 1) = '0' then substring(phone_digits.digits from 2)
+               else phone_digits.digits
+             end as phone_key
+           ) as normalized_phone
+          where normalized_phone.phone_key = v_phone_key
        )
   loop
     v_match_count := v_match_count + 1;
     if v_match_count > 1 then
-      raise exception 'That username matches multiple accounts. Use the recipient phone number instead.';
+      raise exception 'That phone number matches multiple accounts.';
     end if;
 
     v_recipient_id := v_recipient.id;
     v_recipient_identifier := coalesce(
-      nullif(btrim(v_recipient.raw_user_meta_data ->> 'username'), ''),
-      nullif(btrim(v_recipient.raw_user_meta_data ->> 'full_name'), ''),
-      nullif(btrim(v_recipient.raw_user_meta_data ->> 'name'), ''),
       nullif(btrim(v_recipient.phone), ''),
       nullif(btrim(v_recipient.raw_user_meta_data ->> 'phone'), ''),
       nullif(btrim(v_recipient.raw_user_meta_data ->> 'phone_number'), ''),
@@ -127,7 +123,7 @@ begin
   end loop;
 
   if v_recipient_id is null then
-    raise exception 'No NexaTrade account matches that username or phone number.';
+    raise exception 'User not registered.';
   end if;
 
   if v_recipient_id = v_sender_id then

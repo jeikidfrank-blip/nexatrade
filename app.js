@@ -28,8 +28,6 @@ const state = {
   priceOffset: 0,
   isSubmittingTrade: false,
   isSubmittingTransfer: false,
-  isFindingTransferRecipient: false,
-  verifiedTransferRecipient: "",
   tradeDisplay: null,
   tradeResultTimeout: null,
   quoteErrorNotified: false,
@@ -1158,7 +1156,6 @@ async function loadRealTestTransactions() {
 
   state.realTestTransactions = data || [];
   renderDemoDeposits();
-  renderInternalTransferHistory();
 }
 
 async function loadRealTestPositions() {
@@ -1291,46 +1288,6 @@ function renderDemoDeposits() {
     type.textContent = isTransfer ? "Internal transfer" : transactionType === "withdrawal" ? "Withdrawal" : "Deposit";
 
     row.append(date, transaction, amount, balance, type);
-    body.append(row);
-  });
-}
-
-function renderInternalTransferHistory() {
-  const body = $("#transfer-history-body");
-  if (!body) return;
-
-  const transfers = state.realTestTransactions.filter((record) =>
-    record.transaction_type === "transfer_sent" || record.transaction_type === "transfer_received"
-  );
-  body.replaceChildren();
-
-  if (!transfers.length) {
-    const row = document.createElement("tr");
-    row.className = "transfer-history-empty";
-    row.innerHTML = '<td colspan="4">No transfers yet.</td>';
-    body.append(row);
-    return;
-  }
-
-  transfers.forEach((record) => {
-    const row = document.createElement("tr");
-    row.title = new Date(record.created_at).toLocaleString();
-
-    const direction = document.createElement("td");
-    const isReceived = record.transaction_type === "transfer_received";
-    direction.textContent = isReceived ? "Received" : "Sent";
-    direction.className = isReceived ? "transfer-history-received" : "transfer-history-sent";
-
-    const member = document.createElement("td");
-    member.textContent = record.counterparty_identifier || record.counterparty_email || "NexaTrade member";
-
-    const amount = document.createElement("td");
-    amount.textContent = money(Number(record.amount));
-
-    const fee = document.createElement("td");
-    fee.textContent = "No fee";
-
-    row.append(direction, member, amount, fee);
     body.append(row);
   });
 }
@@ -2060,89 +2017,18 @@ async function refreshInternalTransferBalance() {
   } catch (error) {
     toast(`Could not load transfer balance: ${getErrorMessage(error, "Account loading failed.")}`, true);
   }
+}
 
-  try {
-    await loadRealTestTransactions();
-  } catch (error) {
-    toast(`Could not load transfer history: ${getErrorMessage(error, "Account loading failed.")}`, true);
-  }
+function isValidTransferPhoneNumber(identifier) {
+  const value = String(identifier || "").trim();
+  if (!/^\+?[0-9\s().-]+$/.test(value)) return false;
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
 }
 
 function transferRecipientLabel(identifier) {
-  const digits = identifier.replace(/\D/g, "");
-  const isPhoneSearch = digits.length >= 7 && /^[+\d\s().-]+$/.test(identifier);
-  return isPhoneSearch ? `•••• ${digits.slice(-4)}` : identifier;
-}
-
-function resetTransferRecipientMatch() {
-  state.verifiedTransferRecipient = "";
-  $("#transfer-recipient-match").hidden = true;
-  $("#transfer-amount-field").hidden = true;
-  $("#transfer-amount").disabled = true;
-  $("#transfer-amount").value = "";
-  $("#submit-internal-transfer").hidden = true;
-  $("#submit-internal-transfer").disabled = true;
-}
-
-async function findInternalTransferRecipient(event) {
-  event.preventDefault();
-  if (state.isFindingTransferRecipient || state.isSubmittingTransfer) return;
-  if (!supabaseClient || !state.userId) {
-    toast("Sign in to transfer simulated account funds.", true);
-    return;
-  }
-
-  const recipientInput = $("#transfer-recipient-identifier");
-  const recipientIdentifier = recipientInput.value.trim();
-  const errorBox = $("#internal-transfer-error");
-  const findButton = $("#find-transfer-recipient");
-  errorBox.hidden = true;
-  errorBox.textContent = "";
-  resetTransferRecipientMatch();
-
-  if (!recipientIdentifier) {
-    errorBox.textContent = "Enter the recipient's registered phone number, username or full name.";
-    errorBox.hidden = false;
-    recipientInput.focus();
-    return;
-  }
-
-  state.isFindingTransferRecipient = true;
-  findButton.disabled = true;
-  findButton.textContent = "Finding...";
-  recipientInput.disabled = true;
-
-  try {
-    // The RPC requires a positive amount in confirm-only mode; this lookup does not move funds.
-    const { data, error } = await supabaseClient.rpc("real_test_internal_transfer", {
-      p_recipient_identifier: recipientIdentifier,
-      p_amount: 0.01,
-      p_confirm_only: true
-    });
-    if (error) throw error;
-    if (data?.recipient_found !== true || data?.recipient_has_account !== true) {
-      throw new Error("Could not confirm that recipient has an active NexaTrade account.");
-    }
-
-    state.verifiedTransferRecipient = recipientIdentifier;
-    $("#transfer-recipient-match-value").textContent = transferRecipientLabel(recipientIdentifier);
-    $("#transfer-recipient-match").hidden = false;
-    $("#transfer-amount-field").hidden = false;
-    $("#transfer-amount").disabled = false;
-    $("#submit-internal-transfer").hidden = false;
-    $("#submit-internal-transfer").disabled = false;
-    $("#transfer-amount").focus();
-  } catch (error) {
-    const message = getErrorMessage(error, "Could not find that recipient.");
-    errorBox.textContent = message;
-    errorBox.hidden = false;
-    toast(`Recipient lookup failed: ${message}`, true);
-  } finally {
-    state.isFindingTransferRecipient = false;
-    findButton.disabled = false;
-    findButton.textContent = "Find recipient";
-    recipientInput.disabled = false;
-  }
+  const digits = String(identifier || "").replace(/\D/g, "");
+  return digits.slice(-4);
 }
 
 async function submitInternalTransfer(event) {
@@ -2156,14 +2042,14 @@ async function submitInternalTransfer(event) {
   const recipientIdentifier = $("#transfer-recipient-identifier").value.trim();
   const amount = Number($("#transfer-amount").value);
   const recipientInput = $("#transfer-recipient-identifier");
+  const amountInput = $("#transfer-amount");
   const errorBox = $("#internal-transfer-error");
   const submitButton = $("#submit-internal-transfer");
-  const findButton = $("#find-transfer-recipient");
   errorBox.hidden = true;
   errorBox.textContent = "";
 
-  if (!recipientIdentifier || state.verifiedTransferRecipient !== recipientIdentifier) {
-    errorBox.textContent = "Find and verify the recipient before continuing.";
+  if (!isValidTransferPhoneNumber(recipientIdentifier)) {
+    errorBox.textContent = "Enter a valid phone number registered to a NexaTrade account.";
     errorBox.hidden = false;
     recipientInput.focus();
     return;
@@ -2176,9 +2062,9 @@ async function submitInternalTransfer(event) {
   }
   state.isSubmittingTransfer = true;
   submitButton.disabled = true;
-  submitButton.textContent = "Confirming recipient...";
-  findButton.disabled = true;
+  submitButton.textContent = "Checking recipient...";
   recipientInput.disabled = true;
+  amountInput.disabled = true;
 
   try {
     const { data: verification, error: verificationError } = await supabaseClient.rpc("real_test_internal_transfer", {
@@ -2188,11 +2074,11 @@ async function submitInternalTransfer(event) {
     });
     if (verificationError) throw verificationError;
     if (verification?.recipient_found !== true || verification?.recipient_has_account !== true) {
-      throw new Error("Could not confirm that recipient has an active NexaTrade account.");
+      throw new Error("User not registered.");
     }
 
     const confirmed = window.confirm(
-      `Transfer ${money(amount)} to the matched NexaTrade account "${transferRecipientLabel(recipientIdentifier)}"?`
+      `Send ${money(amount)} to the NexaTrade account with phone ending ${transferRecipientLabel(recipientIdentifier)}? This moves simulated funds only.`
     );
     if (!confirmed) return;
 
@@ -2207,28 +2093,31 @@ async function submitInternalTransfer(event) {
     const updatedBalance = Number(data?.balance);
     if (Number.isFinite(updatedBalance) && updatedBalance >= 0) state.realTestBalance = updatedBalance;
     $("#internal-transfer-balance").textContent = money(state.realTestBalance);
-    resetTransferRecipientMatch();
-    $("#transfer-recipient-identifier").value = "";
-    toast(`Transfer of ${money(amount)} sent to ${recipientIdentifier}.`);
+    recipientInput.value = "";
+    amountInput.value = "";
+    toast(`Transfer of ${money(amount)} sent to phone ending ${transferRecipientLabel(recipientIdentifier)}.`);
 
     try {
       const [balance] = await Promise.all([loadRealTestBalance(), loadRealTestTransactions()]);
       state.realTestBalance = balance;
       $("#internal-transfer-balance").textContent = money(balance);
     } catch (refreshError) {
-      toast(`Transfer completed, but account history could not be refreshed: ${getErrorMessage(refreshError, "Refresh failed.")}`, true);
+      toast(`Transfer sent, but account details could not be refreshed: ${getErrorMessage(refreshError, "Refresh failed.")}`, true);
     }
   } catch (error) {
-    const message = getErrorMessage(error, "Could not complete the transfer.");
+    const errorMessage = getErrorMessage(error, "Could not complete the transfer.");
+    const message = /user not registered|no nexatrade account matches/i.test(errorMessage)
+      ? "User not registered."
+      : errorMessage;
     errorBox.textContent = message;
     errorBox.hidden = false;
-    toast(`Transfer failed: ${message}`, true);
+    toast(message === "User not registered." ? message : `Transfer failed: ${message}`, true);
   } finally {
     state.isSubmittingTransfer = false;
     submitButton.disabled = false;
-    submitButton.innerHTML = "Confirm transfer <span>→</span>";
-    findButton.disabled = false;
+    submitButton.innerHTML = "Send simulated funds <span>→</span>";
     recipientInput.disabled = false;
+    amountInput.disabled = false;
   }
 }
 
@@ -2764,35 +2653,17 @@ function initialize() {
   });
 
   $$(".nav-link[data-view]").forEach((button) => button.addEventListener("click", () => selectView(button.dataset.view)));
-  const transferRecipientSearchForm = $("#transfer-recipient-search-form");
-  if (transferRecipientSearchForm) {
-    transferRecipientSearchForm.addEventListener("submit", findInternalTransferRecipient);
-  }
-  const transferRecipientInput = $("#transfer-recipient-identifier");
-  if (transferRecipientInput) {
-    transferRecipientInput.addEventListener("input", () => {
-      resetTransferRecipientMatch();
+  [$("#transfer-recipient-identifier"), $("#transfer-amount")].forEach((input) => {
+    if (!input) return;
+    input.addEventListener("input", () => {
       const errorBox = $("#internal-transfer-error");
       errorBox.hidden = true;
       errorBox.textContent = "";
     });
-  }
+  });
   const internalTransferForm = $("#internal-transfer-form");
   if (internalTransferForm) {
     internalTransferForm.addEventListener("submit", submitInternalTransfer);
-  }
-  const refreshTransferHistoryButton = $("#refresh-transfer-history");
-  if (refreshTransferHistoryButton) {
-    refreshTransferHistoryButton.addEventListener("click", async () => {
-      refreshTransferHistoryButton.disabled = true;
-      refreshTransferHistoryButton.textContent = "Refreshing...";
-      try {
-        await refreshInternalTransferBalance();
-      } finally {
-        refreshTransferHistoryButton.disabled = false;
-        refreshTransferHistoryButton.textContent = "Refresh";
-      }
-    });
   }
   $("#menu-toggle").addEventListener("click", () => {
     setNavigationMenuOpen(!document.body.classList.contains("menu-open"));
@@ -3004,7 +2875,6 @@ function resetUserDemoState() {
   state.balance = 10000;
   state.realTestBalance = 0;
   state.realTestTransactions = [];
-  renderInternalTransferHistory();
   state.realTestPositions = [];
   state.realTestHistory = [];
   state.accountMode = "demo";
@@ -3017,24 +2887,26 @@ function resetUserDemoState() {
   state.timeframe = "30sec";
   state.isSubmittingTrade = false;
   state.isSubmittingTransfer = false;
-  state.isFindingTransferRecipient = false;
-  state.verifiedTransferRecipient = "";
   state.tradeDisplay = null;
   const transferRecipientInput = $("#transfer-recipient-identifier");
   if (transferRecipientInput) {
     transferRecipientInput.value = "";
     transferRecipientInput.disabled = false;
   }
+  const transferAmountInput = $("#transfer-amount");
+  if (transferAmountInput) {
+    transferAmountInput.value = "";
+    transferAmountInput.disabled = false;
+  }
+  const transferSubmitButton = $("#submit-internal-transfer");
+  if (transferSubmitButton) {
+    transferSubmitButton.disabled = false;
+    transferSubmitButton.innerHTML = "Send simulated funds <span>→</span>";
+  }
   const transferError = $("#internal-transfer-error");
   if (transferError) {
     transferError.hidden = true;
     transferError.textContent = "";
-  }
-  if ($("#transfer-recipient-match")) resetTransferRecipientMatch();
-  const findTransferRecipientButton = $("#find-transfer-recipient");
-  if (findTransferRecipientButton) {
-    findTransferRecipientButton.disabled = false;
-    findTransferRecipientButton.textContent = "Find recipient";
   }
   const profileDetails = $("#profile-details");
   const profileButton = $("#profile-button");
@@ -3199,7 +3071,7 @@ async function submitAuth(event) {
 
 
 async function signOut() {
-  if (state.isSubmittingTrade || state.isSubmittingTransfer || state.isFindingTransferRecipient) {
+  if (state.isSubmittingTrade || state.isSubmittingTransfer) {
     toast("Wait for the current trade or transfer request to finish before signing out.");
     return;
   }

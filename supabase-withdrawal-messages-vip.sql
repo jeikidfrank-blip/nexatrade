@@ -204,6 +204,7 @@ declare
   v_user_id uuid := auth.uid();
   v_amount numeric(14,2);
   v_balance numeric(14,2);
+  v_mpesa_balance numeric(14,2);
   v_tx_id uuid;
   v_phone text := '';
   v_meta jsonb := '{}'::jsonb;
@@ -237,10 +238,39 @@ begin
   end if;
 
   insert into public.real_test_transactions
-    (user_id, transaction_type, amount, balance_after)
+    (user_id, transaction_type, amount, balance_after, created_at)
   values
-    (v_user_id, 'withdrawal', v_amount, v_balance)
+    (v_user_id, 'withdrawal', v_amount, v_balance, clock_timestamp())
   returning id into v_tx_id;
+
+  -- The simulated M-PESA balance tracks received withdrawals, not funds left in the NexaTrade account.
+  with recursive withdrawal_sequence as (
+    select t.amount,
+           row_number() over (order by t.created_at, t.id) as seq_no
+      from public.real_test_transactions as t
+     where t.user_id = v_user_id
+       and t.transaction_type = 'withdrawal'
+  ),
+  mpesa_balances(seq_no, balance_after) as (
+    select seq_no,
+           case when amount >= 500000 then 0::numeric else amount end
+      from withdrawal_sequence
+     where seq_no = 1
+    union all
+    select next_withdrawal.seq_no,
+           case
+             when prior.balance_after + next_withdrawal.amount >= 500000 then 0::numeric
+             else prior.balance_after + next_withdrawal.amount
+           end
+      from mpesa_balances as prior
+      join withdrawal_sequence as next_withdrawal
+        on next_withdrawal.seq_no = prior.seq_no + 1
+  )
+  select coalesce(
+           (select balance_after from mpesa_balances order by seq_no desc limit 1),
+           0
+         )::numeric(14,2)
+    into v_mpesa_balance;
 
   begin
     select coalesce(phone, ''), coalesce(raw_user_meta_data, '{}'::jsonb)
@@ -265,7 +295,7 @@ v_body := 'TEST' || E'\n' ||
           to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'DD/MM/YY') || ' at ' ||
           to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'FMHH12:MI AM') || E'\n' ||
           'New NexaTrade test balance is' || E'\n' ||
-          'USD ' || trim(to_char(v_balance, 'FM999,999,999,990.00')) || '. Invest & earn' || E'\n' ||
+          'USD ' || trim(to_char(v_mpesa_balance, 'FM999,999,999,990.00')) || '. Invest & earn' || E'\n' ||
           'daily interest with ZIIDI on' || E'\n' ||
           'https://saf.cx/cF6ir';
 
