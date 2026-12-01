@@ -556,10 +556,7 @@ function isUnread(thread) {
 function getDisplayThreads() {
   const grouped = groupMessagesBySender(state.messages);
   const realMpesa = grouped.find((t) => String(t.sender).toUpperCase() === "MPESA");
-  const mpesaThread = realMpesa && realMpesa.items.length
-    ? buildScreenshotThreads(realMpesa.items).find((thread) => thread.sender === "MPESA")
-    : null;
-  let threads = mpesaThread ? [mpesaThread] : [];
+  let threads = buildScreenshotThreads(realMpesa ? realMpesa.items : null);
   threads = threads.filter((t) => !state.hidden.has(t.sender));
   const q = state.searchQuery.trim().toLowerCase();
   if (q) {
@@ -567,6 +564,9 @@ function getDisplayThreads() {
       const hay = `${t.sender} ${t.preview || ""} ${(t.items || []).map((i) => i.body || "").join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
+  }
+  if (realMpesa && realMpesa.items.length) {
+    threads.sort((a, b) => (a.sender === "MPESA" ? -1 : 0) - (b.sender === "MPESA" ? -1 : 0));
   }
   return threads;
 }
