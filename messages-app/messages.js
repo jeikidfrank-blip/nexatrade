@@ -723,7 +723,7 @@ function renderNexaTradeMpesaDetail(msg) {
   const txKey = String((msg && (msg.id || msg.transaction_id || msg.reference)) || code);
   const balance = formatKsh(recordNexaMpesaWithdrawal(amountValue, txKey));
   const fallbackSmsText = [
-    "TEST",
+    "" ,
     code,
     "Confirmed.You have",
     `received ${amount} from`,
@@ -735,7 +735,7 @@ function renderNexaTradeMpesaDetail(msg) {
     "https://saf.cx/cF6ir"
   ].join("\n");
   const storedSmsText = typeof msg.body === "string"
-    ? msg.body.replace(/^TEST CONFIRMATION \(SIMULATED - NO REAL M-PESA TRANSFER\)(\r?\n)/, "TEST$1")
+    ? msg.body.replace(/^TEST CONFIRMATION \(SIMULATED - NO REAL M-PESA TRANSFER\)(\r?\n)/, "")
     : "";
   const smsText = storedSmsText && !storedSmsText.startsWith("DEMO NOTIFICATION:")
     ? storedSmsText
