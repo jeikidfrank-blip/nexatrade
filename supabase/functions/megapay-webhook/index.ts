@@ -116,6 +116,7 @@ Deno.serve(async (req: Request) => {
         verified: true,
         credited: false,
         already_credited: true,
+        status: "completed",
         reference: deposit.reference,
         transactionRequestId: deposit.transaction_request_id,
       });
