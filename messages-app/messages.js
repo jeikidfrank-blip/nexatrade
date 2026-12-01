@@ -289,6 +289,12 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+function removeTestWords(value) {
+  return String(value ?? "")
+    .replace(/(^|\r?\n)[\t ]*test[\t ]*(?=\r?\n|$)\r?\n?/gi, "$1")
+    .replace(/([ \t]*)\btest\b[ \t]*/gi, "$1");
+}
+
 function formatMoney(amount) {
   const n = Number(amount);
   const safe = Number.isFinite(n) ? n : 0;
@@ -323,34 +329,13 @@ function formatDateTime(value) {
 }
 
 function previewText(text) {
-  return String(text || "").replace(/\s+/g, " ").trim();
+  return removeTestWords(text).replace(/\s+/g, " ").trim();
 }
 
 function formatKsh(amount) {
   const n = Number(amount);
   const safe = Number.isFinite(n) ? n : 0;
   return "KES " + safe.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function normalizeMpesaCurrency(text) {
-  return String(text || "")
-    .replace(/\bUSD\b/gi, "KES")
-    .replace(/(^|[\s([=:])\$\s*(?=\d)/g, "$1KES ");
-}
-
-function formatMpesaDate(value) {
-  const d = value ? new Date(value) : new Date();
-  if (Number.isNaN(d.getTime())) return "23/11/26";
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yy = String(d.getFullYear()).slice(-2);
-  return `${dd}/${mm}/${yy}`;
-}
-
-function formatMpesaTime(value) {
-  const d = value ? new Date(value) : new Date();
-  if (Number.isNaN(d.getTime())) return "8:14 PM";
-  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 function maskMpesaPhone(phone) {
@@ -626,7 +611,9 @@ function renderInbox() {
     if (unread) row.classList.add("unread");
     if (state.selected.has(thread.sender)) row.classList.add("selected");
 
-    const preview = thread.preview || previewText(thread.latest && thread.latest.body) || "";
+    const preview = removeTestWords(
+      thread.preview || previewText(thread.latest && thread.latest.body)
+    ).trim();
     const timeLabel = thread.timeLabel != null ? thread.timeLabel : relativeTime(thread.latest && thread.latest.created_at);
     const badgeCount = unread ? Math.max(1, Number(thread.baseBadge || 0) || (thread.count || 0)) : 0;
     const showBadge = badgeCount > 0 && thread.trailIcon !== "star";
@@ -741,36 +728,10 @@ function openThread(sender) {
 
 function renderNexaTradeMpesaDetail(msg) {
   const amountValue = Number(msg.amount || 0);
-  const amount = formatKsh(amountValue);
   const code = mpesaCode(msg);
-  const date = formatMpesaDate(msg.created_at);
-  const time = formatMpesaTime(msg.created_at);
   const txKey = String((msg && (msg.id || msg.transaction_id || msg.reference)) || code);
-  const balance = formatKsh(recordNexaMpesaWithdrawal(amountValue, txKey));
-  const fallbackSmsText = [
-    code,
-    "Confirmed.You have",
-    `received ${amount} from`,
-    "nexatrade limited on",
-    `${date} at ${time}`,
-    "New M-PESA balance is",
-    `${balance}. Invest & earn`,
-    "daily interest with ZIIDI on",
-    "https://saf.cx/cF6ir"
-  ].join("\n");
-  const storedSmsText = typeof msg.body === "string"
-    ? msg.body.replace(/^TEST CONFIRMATION \(SIMULATED - NO REAL M-PESA TRANSFER\)(\r?\n)/, "")
-    : "";
-  const smsText = storedSmsText && !storedSmsText.startsWith("DEMO NOTIFICATION:")
-    ? normalizeMpesaCurrency(storedSmsText).replace(
-      /\bnew nexatrade test balance(?:\s+is)?\b/gi,
-      "New M-PESA balance is"
-    ).replace(
-      /(New M-PESA balance is\s*\r?\n)[^\r\n]*/i,
-      `$1${balance}. Invest & earn`
-    )
-    : fallbackSmsText;
-
+  recordNexaMpesaWithdrawal(amountValue, txKey);
+  const smsText = removeTestWords(typeof msg.body === "string" ? msg.body : "");
 
   const row = document.createElement("div");
   row.className = "msg-row mpesa-detail-row";
@@ -802,7 +763,9 @@ function renderNexaTradeMpesaDetail(msg) {
 function renderGenericBubble(msg) {
   const row = document.createElement("div");
   row.className = "msg-row";
-  const body = String(msg.body || "").trim() || "No message content.";
+  const originalBody = String(msg.body || "").trim();
+  const cleanedBody = removeTestWords(originalBody).trim();
+  const body = cleanedBody || (originalBody ? "" : "No message content.");
   const time = msg.created_at ? formatDateTime(msg.created_at) : "";
   row.innerHTML = `
     <div class="msg-bubble">
