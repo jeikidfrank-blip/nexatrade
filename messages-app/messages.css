@@ -840,36 +840,6 @@ a.mpesa-inline-link {
   display: block;
 }
 
-.mpesa-rich-footer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 28%;
-  padding: 10px 14px 12px;
-  background: #1b5e20;
-  color: #ffffff;
-}
-
-.mpesa-rich-footer-title {
-  font-family: Roboto, "Google Sans", "Segoe UI", Arial, sans-serif;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.mpesa-rich-footer-url {
-  font-family: Roboto, "Google Sans", "Segoe UI", Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.2;
-  opacity: 0.95;
-}
-
-
 .mpesa-reply-footer {
   font-size: 14px;
   color: #aeb4b9;
@@ -1432,8 +1402,26 @@ a.mpesa-inline-link {
 .mpesa-rich-wrap {
   position: relative !important;
   z-index: 1 !important;
-  margin-top: 8px !important;
+  width: min(88%, 322px) !important;
+  margin-top: 0 !important;
   margin-bottom: 8px !important;
+}
+
+.mpesa-rich-card-image {
+  background: transparent !important;
+  border-radius: 16px;
+}
+
+.mpesa-rich-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 380px) {
+  .mpesa-rich-wrap {
+    width: 85% !important;
+  }
 }
 
 /* Keep M-PESA reply notice fixed while messages scroll */

@@ -1,8 +1,9 @@
-const CACHE_NAME = "nexatrade-messages-v5";
+const CACHE_NAME = "nexatrade-messages-v6";
 const APP_SHELL = [
   "./messages.html",
   "./messages.css",
   "./messages.js",
+  "./safaricom-mpesa.png",
   "./messages.webmanifest",
   "./messages-icon-192.png",
   "./messages-icon-512.png",
