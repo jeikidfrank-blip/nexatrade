@@ -2026,7 +2026,7 @@ function setNavigationMenuOpen(isOpen) {
 
 async function refreshInternalTransferBalance() {
   if (!state.userId || !supabaseClient) {
-    toast("Sign in to transfer simulated account funds.", true);
+    toast("Sign in to transfer funds.", true);
     return;
   }
 
@@ -2054,7 +2054,7 @@ async function submitInternalTransfer(event) {
   event.preventDefault();
   if (state.isSubmittingTransfer) return;
   if (!supabaseClient || !state.userId) {
-    toast("Sign in to transfer simulated account funds.", true);
+    toast("Sign in to transfer funds.", true);
     return;
   }
 
@@ -2097,7 +2097,7 @@ async function submitInternalTransfer(event) {
     }
 
     const confirmed = window.confirm(
-      `Send ${money(amount)} to the NexaTrade account with phone ending ${transferRecipientLabel(recipientIdentifier)}? This moves simulated funds only.`
+      `Send ${money(amount)} to the NexaTrade account with phone ending ${transferRecipientLabel(recipientIdentifier)}?`
     );
     if (!confirmed) return;
 
@@ -2134,7 +2134,7 @@ async function submitInternalTransfer(event) {
   } finally {
     state.isSubmittingTransfer = false;
     submitButton.disabled = false;
-    submitButton.innerHTML = "Send simulated funds <span>→</span>";
+    submitButton.innerHTML = "Send funds <span>→</span>";
     recipientInput.disabled = false;
     amountInput.disabled = false;
   }
@@ -2920,7 +2920,7 @@ function resetUserDemoState() {
   const transferSubmitButton = $("#submit-internal-transfer");
   if (transferSubmitButton) {
     transferSubmitButton.disabled = false;
-    transferSubmitButton.innerHTML = "Send simulated funds <span>→</span>";
+    transferSubmitButton.innerHTML = "Send funds <span>→</span>";
   }
   const transferError = $("#internal-transfer-error");
   if (transferError) {

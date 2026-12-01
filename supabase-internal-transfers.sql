@@ -1,4 +1,4 @@
--- Internal transfers between simulated real-test accounts.
+-- Internal transfers between NexaTrade accounts.
 -- Run after supabase-real-test-account.sql and supabase-real-test-trading.sql.
 
 alter table public.real_test_transactions
@@ -136,7 +136,7 @@ begin
    where a.user_id = v_sender_id;
 
   if v_account_count <> 1 then
-    raise exception 'Your simulated account is unavailable.';
+    raise exception 'Your transfer account is unavailable.';
   end if;
 
   select count(*)
@@ -145,7 +145,7 @@ begin
    where a.user_id = v_recipient_id;
 
   if v_account_count <> 1 then
-    raise exception 'That user has signed up, but their simulated account is not available yet.';
+    raise exception 'That user has signed up, but their transfer account is not available yet.';
   end if;
 
   if p_confirm_only then
@@ -170,7 +170,7 @@ begin
    returning balance into v_sender_balance;
 
   if v_sender_balance is null then
-    raise exception 'Insufficient simulated account balance.';
+    raise exception 'Insufficient transfer balance.';
   end if;
 
   update public.real_test_accounts
