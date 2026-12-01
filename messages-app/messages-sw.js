@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexatrade-messages-v8";
+const CACHE_NAME = "nexatrade-messages-v9";
 const APP_SHELL = [
   "./messages.html",
   "./messages.css",
@@ -40,11 +40,8 @@ self.addEventListener("push", (event) => {
       console.error("Could not parse withdrawal push notification:", error);
     }
 
-    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (clients.some((client) => client.visibilityState === "visible")) return;
-
     await self.registration.showNotification(payload.title || "New withdrawal message", {
-      body: payload.body || "A new message has arrived in your NexaTrade inbox.",
+      body: typeof payload.body === "string" ? payload.body : "A new message has arrived in your NexaTrade inbox.",
       icon: "./messages-icon-192.png",
       badge: "./messages-icon-192.png",
       tag: payload.tag || "nexatrade-withdrawal",

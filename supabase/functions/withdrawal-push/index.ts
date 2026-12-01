@@ -61,8 +61,8 @@ Deno.serve(async (req: Request) => {
 
     webPush.setVapidDetails(subject, publicKey, privateKey);
     const notification = JSON.stringify({
-      title: "New MPESA message",
-      body: String(message.body || "A withdrawal message has arrived.").slice(0, 180),
+      title: String(message.sender || "MPESA"),
+      body: typeof message.body === "string" ? message.body : "",
       tag: `withdrawal-${message.id}`,
       url: "./messages.html?thread=MPESA"
     });

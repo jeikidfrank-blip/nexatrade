@@ -1,6 +1,6 @@
 # Supabase backend setup
 
-NexaTrade uses Supabase for authentication, account balances, transaction history, and server-side simulated trade execution. The browser uses the project's URL and publishable key plus the public Web Push key from `supabase-config.js`; never put a Supabase service-role key or VAPID private key in the site.
+NexaTrade uses Supabase for authentication, account balances, transaction history, and server-side simulated trade execution. The browser uses the project's URL and publishable key plus the public Web Push key from `messages-app/supabase-config.js`; never put a Supabase service-role key or VAPID private key in the site.
 
 ## Set up the database
 
@@ -19,17 +19,18 @@ The scripts create the tables, row-level security policies, signup triggers, and
 Web Push needs a VAPID key pair, one Edge Function, and a database webhook. Keep the VAPID private key and webhook secret out of browser code and Git.
 
 1. Generate a VAPID key pair in a terminal with `npx --yes web-push generate-vapid-keys`.
-2. Put the generated **public** key in `supabase-config.js` as `webPushPublicKey`. Do not put the private key there.
-3. In the Supabase project directory, set the Edge Function secrets and deploy the push handler:
+2. Put the generated **public** key in `messages-app/supabase-config.js` as `webPushPublicKey`. It must exactly match `VAPID_PUBLIC_KEY` in Supabase; do not put the private key there. If reusing an existing server key pair, use its public key instead of generating a new pair.
+3. In the Supabase project directory, set the Edge Function secrets and deploy both message functions:
 
    ```powershell
    supabase secrets set VAPID_PUBLIC_KEY="<generated-public-key>" VAPID_PRIVATE_KEY="<generated-private-key>" VAPID_SUBJECT="mailto:<your-email>" WITHDRAWAL_PUSH_WEBHOOK_SECRET="<a-long-random-secret>" --remote=<project-ref>
+   supabase functions deploy messages-pair --no-verify-jwt --remote=<project-ref>
    supabase functions deploy withdrawal-push --no-verify-jwt --remote=<project-ref>
    ```
 
    Use the same long random value for the database webhook's `x-webhook-secret` header.
 4. In Supabase Dashboard, open **Database > Webhooks** and create a webhook for `public.nexatrade_withdrawal_messages`, on **INSERT** only. Set its URL to `https://<project-ref>.supabase.co/functions/v1/withdrawal-push`, method to **POST**, and add the `x-webhook-secret` header with the secret from step 3.
-5. Deploy the site over HTTPS. On the phone, install Messages as a PWA, sign in, open the account menu, and tap **Enable phone notifications**. Accept the browser's permission prompt.
+5. Deploy the site over HTTPS. Install Messages as a PWA on the phone and pair it with NexaTrade. In the Messages app account menu, tap **Enable phone notifications** and allow the operating system permission prompt. This one-time permission is required for Android system notifications.
 6. With the Messages page closed, create a simulated withdrawal. The phone should show a system notification; tapping it should open the MPESA conversation.
 
 On iPhone/iPad, Web Push requires iOS/iPadOS 16.4 or later and the site added to the Home Screen. Android users should install the site from a supported browser for the most reliable background delivery.

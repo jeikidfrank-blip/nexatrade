@@ -35,6 +35,38 @@ function randomToken(): string {
     .replace(/=+$/g, "");
 }
 
+type StoredPushSubscription = {
+  endpoint: string;
+  expirationTime: number | null;
+  keys: {
+    auth: string;
+    p256dh: string;
+  };
+};
+
+function parsePushSubscription(value: unknown): StoredPushSubscription | null {
+  if (typeof value !== "object" || value === null) return null;
+
+  const candidate = value as Record<string, unknown>;
+  if (typeof candidate.endpoint !== "string") return null;
+  if (typeof candidate.keys !== "object" || candidate.keys === null) return null;
+
+  const keys = candidate.keys as Record<string, unknown>;
+  if (typeof keys.auth !== "string" || typeof keys.p256dh !== "string") return null;
+
+  try {
+    if (new URL(candidate.endpoint).protocol !== "https:") return null;
+  } catch {
+    return null;
+  }
+
+  return {
+    endpoint: candidate.endpoint,
+    expirationTime: typeof candidate.expirationTime === "number" ? candidate.expirationTime : null,
+    keys: { auth: keys.auth, p256dh: keys.p256dh },
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -142,6 +174,56 @@ Deno.serve(async (req) => {
         expires_at: expiresAt,
         message: "Messages app paired successfully.",
       });
+    }
+
+    if (action === "push-subscription") {
+      const authorization = req.headers.get("Authorization") || "";
+      const token = authorization.replace(/^Bearer\s+/i, "");
+      if (!token) return json({ error: "Messages app is not paired." }, 401);
+
+      const tokenHash = await hash(token);
+      const now = new Date().toISOString();
+      const { data: device, error: deviceError } = await admin
+        .from("messages_device_tokens")
+        .select("user_id")
+        .eq("token_hash", tokenHash)
+        .is("revoked_at", null)
+        .gt("expires_at", now)
+        .maybeSingle();
+
+      if (deviceError) throw deviceError;
+      if (!device) return json({ error: "Pairing expired. Pair the Messages app again." }, 401);
+
+      const subscription = parsePushSubscription(body.subscription);
+      if (!subscription) return json({ error: "The phone returned an invalid push subscription." }, 400);
+
+      const { data: existing, error: existingError } = await admin
+        .from("nexatrade_push_subscriptions")
+        .select("user_id")
+        .eq("endpoint", subscription.endpoint)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (existing && existing.user_id !== device.user_id) {
+        return json({ error: "This phone notification subscription belongs to another account." }, 409);
+      }
+
+      const { error: subscriptionError } = await admin
+        .from("nexatrade_push_subscriptions")
+        .upsert({
+          endpoint: subscription.endpoint,
+          user_id: device.user_id,
+          subscription,
+          updated_at: now,
+        }, { onConflict: "endpoint" });
+      if (subscriptionError) throw subscriptionError;
+
+      const { error: lastUsedError } = await admin
+        .from("messages_device_tokens")
+        .update({ last_used_at: now })
+        .eq("token_hash", tokenHash);
+      if (lastUsedError) throw lastUsedError;
+
+      return json({ ok: true, message: "Phone notifications enabled." });
     }
 
     if (action === "messages") {

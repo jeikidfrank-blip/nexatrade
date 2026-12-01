@@ -1,7 +1,7 @@
 window.NEXATRADE_SUPABASE_CONFIG = {
   url: "https://itqcevznvmqpewksipvo.supabase.co",
   publishableKey: "sb_publishable_UjuUEr1lSX0G9CYhaehyXg_vMYwfMPv",
-  webPushPublicKey: "BCpxhtb2Noqi6H8_NLU0icjH8Qegm3r_ssninAIJ46zjBBcnL7-bCM4jPFjiVIRkLsuJKPmgEFB2jP1LMXTxAbc",
+  webPushPublicKey: "9cdc7e56b96dba9ee73f7df6e47ab542628e1f1ee2c8ced94e5dd1c7f33562fb",
 };
 
 // Megapay payment integration (STK push) via Supabase Edge Functions.

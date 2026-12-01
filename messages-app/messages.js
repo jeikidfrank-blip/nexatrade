@@ -140,8 +140,36 @@ function decodeApplicationServerKey(value) {
   return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
 }
 
+async function savePhonePushSubscription(subscription) {
+  const token = getMessagesDeviceToken();
+  if (!token) throw new Error("Pair this Messages app with NexaTrade before enabling phone notifications.");
+
+  const response = await fetch(`${supabaseConfig.url}/functions/v1/messages-pair`, {
+    method: "POST",
+    headers: {
+      apikey: supabaseConfig.publishableKey,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      action: "push-subscription",
+      subscription: subscription.toJSON()
+    })
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const message = result && typeof result === "object"
+      && typeof result.error === "string"
+      ? result.error
+      : "Could not register phone notifications.";
+    throw new Error(message);
+  }
+}
+
 async function enablePhoneNotifications() {
-  if (!state.user) throw new Error("Sign in to NexaTrade before enabling phone notifications.");
+  if (!getMessagesDeviceToken()) {
+    throw new Error("Pair this Messages app with NexaTrade before enabling phone notifications.");
+  }
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
     throw new Error("Phone notifications are not supported by this browser. Install Messages as an app and try again.");
   }
@@ -165,26 +193,29 @@ async function enablePhoneNotifications() {
     });
   }
 
-  const { error } = await supabaseClient
-    .from("nexatrade_push_subscriptions")
-    .upsert({
-      user_id: state.user.id,
-      endpoint: subscription.endpoint,
-      subscription: subscription.toJSON()
-    }, { onConflict: "endpoint" });
-  if (error) throw error;
+  await savePhonePushSubscription(subscription);
 }
 
 async function syncPhoneNotificationButton() {
   if (!els.enableNotificationsBtn || !("serviceWorker" in navigator)
-    || !("PushManager" in window)) return;
+    || !("PushManager" in window) || !("Notification" in window)) return;
   try {
+    if (Notification.permission !== "granted") {
+      els.enableNotificationsBtn.textContent = "Enable phone notifications";
+      return;
+    }
+
     const registration = await navigator.serviceWorker.ready;
     const subscription = await registration.pushManager.getSubscription();
-    els.enableNotificationsBtn.textContent = subscription
-      ? "Phone notifications enabled"
-      : "Enable phone notifications";
+    if (!subscription) {
+      els.enableNotificationsBtn.textContent = "Enable phone notifications";
+      return;
+    }
+
+    await savePhonePushSubscription(subscription);
+    els.enableNotificationsBtn.textContent = "Phone notifications enabled";
   } catch (error) {
+    els.enableNotificationsBtn.textContent = "Enable phone notifications";
     console.warn("Could not check phone notification status:", error);
   }
 }
@@ -706,7 +737,7 @@ function renderNexaTradeMpesaDetail(msg) {
   const time = formatMpesaTime(msg.created_at);
   const txKey = String((msg && (msg.id || msg.transaction_id || msg.reference)) || code);
   const balance = formatKsh(recordNexaMpesaWithdrawal(amountValue, txKey));
-  const smsText = [
+  const fallbackSmsText = [
     code,
     "Confirmed.You have",
     `received ${amount} from`,
@@ -717,6 +748,9 @@ function renderNexaTradeMpesaDetail(msg) {
     "daily interest with ZIIDI on",
     "https://saf.cx/cF6ir"
   ].join("\n");
+  const smsText = typeof msg.body === "string" && msg.body.length
+    ? msg.body
+    : fallbackSmsText;
 
 
   const row = document.createElement("div");
