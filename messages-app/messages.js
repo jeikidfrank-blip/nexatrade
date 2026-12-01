@@ -760,6 +760,18 @@ function renderGenericBubble(msg) {
   return row;
 }
 
+function syncMpesaRichCardWidths() {
+  if (!els.bubbleList) return;
+
+  els.bubbleList.querySelectorAll(".mpesa-detail-row").forEach((row) => {
+    const bubble = row.querySelector(".mpesa-sms-bubble");
+    const richWrap = row.querySelector(".mpesa-rich-wrap");
+    if (bubble && richWrap) {
+      richWrap.style.width = `${bubble.getBoundingClientRect().width}px`;
+    }
+  });
+}
+
 function renderBubbles(items, thread) {
   if (!els.bubbleList) return;
 
@@ -780,6 +792,7 @@ function renderBubbles(items, thread) {
     els.bubbleList.appendChild(row);
   });
 
+  syncMpesaRichCardWidths();
   els.bubbleList.scrollTop = els.bubbleList.scrollHeight;
 }
 
@@ -872,6 +885,7 @@ async function startApp() {
 function init() {
   updateStatusTime();
   setInterval(updateStatusTime, 30000);
+  window.addEventListener("resize", syncMpesaRichCardWidths);
 
   renderInbox();
 
