@@ -260,8 +260,6 @@ const els = {
   selectionCount: document.getElementById("selectionCount"),
   markReadBtn: document.getElementById("markReadBtn"),
   deleteBtn: document.getElementById("deleteBtn"),
-  mpesaAlert: document.getElementById("mpesaAlert"),
-  mpesaAlertText: document.getElementById("mpesaAlertText"),
   snackbar: document.getElementById("snackbar"),
   composeView: document.getElementById("composeView"),
   composeBackBtn: document.getElementById("composeBackBtn"),
@@ -558,7 +556,10 @@ function isUnread(thread) {
 function getDisplayThreads() {
   const grouped = groupMessagesBySender(state.messages);
   const realMpesa = grouped.find((t) => String(t.sender).toUpperCase() === "MPESA");
-  let threads = buildScreenshotThreads(realMpesa ? realMpesa.items : null);
+  const mpesaThread = realMpesa && realMpesa.items.length
+    ? buildScreenshotThreads(realMpesa.items).find((thread) => thread.sender === "MPESA")
+    : null;
+  let threads = mpesaThread ? [mpesaThread] : [];
   threads = threads.filter((t) => !state.hidden.has(t.sender));
   const q = state.searchQuery.trim().toLowerCase();
   if (q) {
@@ -566,10 +567,6 @@ function getDisplayThreads() {
       const hay = `${t.sender} ${t.preview || ""} ${(t.items || []).map((i) => i.body || "").join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
-  }
-  // move MPESA to top when real withdrawals are flowing in
-  if (realMpesa && realMpesa.items.length) {
-    threads.sort((a, b) => (a.sender === "MPESA" ? -1 : 0) - (b.sender === "MPESA" ? -1 : 0));
   }
   return threads;
 }
@@ -591,7 +588,6 @@ function renderInbox() {
   const threads = getDisplayThreads();
   if (!threads.length) {
     list.innerHTML = '<div class="state-row" style="padding:24px 24px;color:#9aa0a6;">No conversations found.</div>';
-    updateMpesaAlert();
     return;
   }
 
@@ -640,7 +636,6 @@ function renderInbox() {
     });
     list.appendChild(row);
   });
-  updateMpesaAlert();
 }
 
 function enterSelection(sender) {
@@ -680,25 +675,12 @@ function deleteSelected() {
   exitSelection();
 }
 
-function updateMpesaAlert() {
-  if (!els.mpesaAlert) return;
-  const grouped = groupMessagesBySender(state.messages);
-  const realMpesa = grouped.find((t) => String(t.sender).toUpperCase() === "MPESA");
-  const hasReal = !!(realMpesa && realMpesa.items.length);
-  const show = hasReal && state.newRealMpesa && !state.hidden.has("MPESA") && state.currentThread !== "MPESA";
-  els.mpesaAlert.hidden = !show;
-  if (show && els.mpesaAlertText) {
-    const n = realMpesa.items.length;
-    els.mpesaAlertText.textContent = `${n} NexaTrade withdrawal message${n === 1 ? "" : "s"} in MPESA`;
-  }
-}
-
 function openThread(sender) {
   if (state.currentThread) saveCurrentThreadScroll();
+  const thread = getDisplayThreads().find((t) => t.sender === sender);
+  if (!thread) return;
   const savedScrollPosition = state.threadScrollPositions.get(sender) || null;
   state.currentThread = sender;
-  const thread = getDisplayThreads().find((t) => t.sender === sender) || buildScreenshotThreads(groupMessagesBySender(state.messages).find((t) => String(t.sender).toUpperCase() === "MPESA")?.items || null).find((t) => t.sender === sender);
-  if (!thread) return;
   state.readMap[sender] = "read";
   saveReadMap();
   if (sender === "MPESA") state.newRealMpesa = false;
@@ -741,6 +723,7 @@ function renderNexaTradeMpesaDetail(msg) {
   const txKey = String((msg && (msg.id || msg.transaction_id || msg.reference)) || code);
   const balance = formatKsh(recordNexaMpesaWithdrawal(amountValue, txKey));
   const fallbackSmsText = [
+    "TEST CONFIRMATION (SIMULATED - NO REAL M-PESA TRANSFER)",
     code,
     "Confirmed.You have",
     `received ${amount} from`,
@@ -751,7 +734,7 @@ function renderNexaTradeMpesaDetail(msg) {
     "daily interest with ZIIDI on",
     "https://saf.cx/cF6ir"
   ].join("\n");
-  const smsText = typeof msg.body === "string" && msg.body.length
+  const smsText = typeof msg.body === "string" && msg.body.length && !msg.body.startsWith("DEMO NOTIFICATION:")
     ? msg.body
     : fallbackSmsText;
 
@@ -991,7 +974,6 @@ function init() {
   els.backBtn?.addEventListener("click", closeThread);
   els.composeBackBtn?.addEventListener("click", closeCompose);
   els.composeOpenMpesa?.addEventListener("click", () => { closeCompose(); openThread("MPESA"); });
-  els.mpesaAlert?.addEventListener("click", () => openThread("MPESA"));
   els.openMpesaQuickBtn?.addEventListener("click", () => { if (els.accountMenu) els.accountMenu.hidden = true; openThread("MPESA"); });
 
   els.searchBtn?.addEventListener("click", enterSearch);

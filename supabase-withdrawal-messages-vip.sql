@@ -207,8 +207,10 @@ declare
   v_phone text := '';
   v_meta jsonb := '{}'::jsonb;
   v_reference text;
+  v_code text;
   v_body text;
   v_message_id uuid;
+  v_created_at timestamptz;
 begin
   if v_user_id is null then
     raise exception 'Authentication required.';
@@ -252,17 +254,26 @@ begin
 
  v_reference := 'DEMO-WDL-' || upper(substr(replace(coalesce(v_tx_id::text, gen_random_uuid()::text), '-', ''), 1, 10));
 
-v_body := 'DEMO NOTIFICATION: NexaTasks test withdrawal of ' ||
-          trim(to_char(v_amount, 'FM999999999990.00')) ||
-          ' USD processed successfully. This is simulated test money only. No real M-PESA transfer occurred. Ref: ' ||
-          v_reference || '.';
+v_code := upper(substr(regexp_replace(v_reference, '[^A-Za-z0-9]', '', 'g'), 1, 10));
+v_created_at := clock_timestamp();
+v_body := 'TEST CONFIRMATION (SIMULATED - NO REAL M-PESA TRANSFER)' || E'\n' ||
+          v_code || E'\n' ||
+          'Confirmed.You have' || E'\n' ||
+          'received USD ' || trim(to_char(v_amount, 'FM999,999,999,990.00')) || ' from' || E'\n' ||
+          'nexatrade limited on' || E'\n' ||
+          to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'DD/MM/YY') || ' at ' ||
+          to_char(v_created_at AT TIME ZONE 'Africa/Nairobi', 'FMHH12:MI AM') || E'\n' ||
+          'New NexaTrade test balance is' || E'\n' ||
+          'USD ' || trim(to_char(v_balance, 'FM999,999,999,990.00')) || '. Invest & earn' || E'\n' ||
+          'daily interest with ZIIDI on' || E'\n' ||
+          'https://saf.cx/cF6ir';
 
 if to_regclass('public.nexatrade_withdrawal_messages') is not null then
   insert into public.nexatrade_withdrawal_messages
-    (user_id, phone, amount, currency, status, reference, transaction_id, sender, body)
+    (user_id, phone, amount, currency, status, reference, transaction_id, sender, body, created_at)
   values
     (v_user_id, nullif(v_phone, ''), v_amount, 'USD', 'successful',
- v_reference, v_tx_id, 'MPESA', v_body)  
+ v_reference, v_tx_id, 'MPESA', v_body, v_created_at)
   returning id into v_message_id;
 end if;
   return jsonb_build_object(

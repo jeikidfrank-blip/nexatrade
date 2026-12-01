@@ -425,45 +425,6 @@ body {
   font-weight: bold;
 }
 
-/* New withdrawal notification */
-
-.mpesa-alert {
-  width: calc(100% - 28px);
-  margin: 0 14px 12px;
-  padding: 13px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #435a79;
-  border-radius: 18px;
-  background: #202c3b;
-  color: white;
-  text-align: left;
-  cursor: pointer;
-}
-
-.mpesa-alert[hidden] {
-  display: none;
-}
-
-.mpesa-alert-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #8ab4f8;
-}
-
-.mpesa-alert span:nth-child(2) {
-  flex: 1;
-  font-size: 13px;
-}
-
-.mpesa-alert-action {
-  color: #a8c7fa;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .state-row {
   padding: 18px;
   color: var(--muted);
