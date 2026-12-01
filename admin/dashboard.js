@@ -8,6 +8,11 @@ const balanceMessage = document.getElementById("balanceMessage");
 
 let allUsers = [];
 let activeProfileUser = null;
+let isRefreshingMegapayStatuses = false;
+const megapayStatusLastCheckedAt = new Map();
+
+const MEGAPAY_STATUS_REFRESH_AGE_MS = 60_000;
+const MEGAPAY_STATUS_REFRESH_CONCURRENCY = 3;
 
 function setMessage(element, text, type = "info") {
   if (!element) return;
@@ -397,44 +402,70 @@ function renderDepositRows(records) {
   setText("receivedSectionTotal", formatKsh(receivedTotal));
   setText("pendingSectionTotal", formatKsh(pendingTotal));
 
+  const providerStatusLabel = (deposit) => {
+    const response = deposit.status_response && typeof deposit.status_response === "object"
+      ? deposit.status_response
+      : {};
+    const status = response.TransactionStatus
+      ?? response.transactionStatus
+      ?? response.transaction_status
+      ?? response.payment_status
+      ?? response.status
+      ?? response.state;
+    if (status != null && String(status).trim()) return String(status);
+
+    const providerStatus = String(deposit.provider_status || "").trim();
+    if (providerStatus.toLowerCase() === "initiated") return "Awaiting provider status";
+    if (providerStatus.toLowerCase() === "status_check_failed") return "Unable to verify with MegaPay";
+    return providerStatus || String(deposit.status || "—");
+  };
+
   const rowHtml = (d) => {
     const status = String(d.status || "unknown").toLowerCase();
-    const reference = String(d.reference || "");
-    const transactionRequestId = String(d.transaction_request_id || reference);
-    const canCheckStatus = ["pending", "processing"].includes(status) && Boolean(transactionRequestId);
-    const action = canCheckStatus
-      ? `<button class="secondary-button small" type="button" data-recheck-megapay data-reference="${escapeHtml(reference)}" data-transaction-request-id="${escapeHtml(transactionRequestId)}" data-email="${escapeHtml(d.email || d.user_email || "")}">Check status</button>`
-      : "—";
+    const providerStatusText = providerStatusLabel(d);
+    const creditStatus = String(d.status || "unknown");
+    const shortProviderStatus = providerStatusText.length > 120
+      ? providerStatusText.slice(0, 117) + "..."
+      : providerStatusText;
     return `<tr>
       <td>${escapeHtml(d.email || d.user_email || "—")}</td>
       <td>${escapeHtml(d.phone || d.msisdn || "—")}</td>
       <td>${formatKsh(d.amount)}</td>
       <td><code class="mono">${escapeHtml(d.reference || "—")}</code></td>
-      <td><span class="pill ${escapeHtml(status)}">${escapeHtml(d.status || "—")}</span></td>
+      <td><span class="pill ${escapeHtml(status)}" title="${escapeHtml(providerStatusText)}">${escapeHtml(shortProviderStatus)}</span>${providerStatusText.toLowerCase() !== creditStatus.toLowerCase() ? `<small>Deposit record: ${escapeHtml(creditStatus)}</small>` : ""}</td>
       <td>${formatDate(d.credited_at || d.created_at || d.updated_at)}</td>
-      <td>${action}</td>
     </tr>`;
   };
 
-  receivedBody.innerHTML = confirmed.length ? confirmed.map(rowHtml).join("") : '<tr><td colspan="7">No confirmed deposits.</td></tr>';
-  pendingBody.innerHTML = pendingLike.length ? pendingLike.map(rowHtml).join("") : '<tr><td colspan="7">No pending or other deposits.</td></tr>';
+  receivedBody.innerHTML = confirmed.length ? confirmed.map(rowHtml).join("") : '<tr><td colspan="6">No confirmed deposits.</td></tr>';
+  pendingBody.innerHTML = pendingLike.length ? pendingLike.map(rowHtml).join("") : '<tr><td colspan="6">No pending or other deposits.</td></tr>';
 }
 
-async function recheckMegapayDeposit(button) {
+async function reconcilePendingMegapayDeposits(records) {
+  if (isRefreshingMegapayStatuses) return;
   const statusUrl = window.NEXATRADE_MEGAPAY_CONFIG?.statusUrl;
-  const reference = button.dataset.reference || "";
-  const transactionRequestId = button.dataset.transactionRequestId || reference;
-  if (!statusUrl || !transactionRequestId) {
-    setMessage(globalMessage, "Cannot check this deposit: payment status endpoint or transaction reference is missing.", "error");
+  const now = Date.now();
+  const dueDeposits = (Array.isArray(records) ? records : []).filter((deposit) => {
+    const status = String(deposit.status || "").toLowerCase();
+    const reference = String(deposit.reference || "");
+    const savedCheckAt = Date.parse(deposit.last_status_check_at || "");
+    const lastCheckedAt = Math.max(
+      Number.isFinite(savedCheckAt) ? savedCheckAt : 0,
+      megapayStatusLastCheckedAt.get(reference) || 0,
+    );
+    const isStale = now - lastCheckedAt >= MEGAPAY_STATUS_REFRESH_AGE_MS;
+    return ["pending", "processing"].includes(status)
+      && Boolean(deposit.transaction_request_id)
+      && isStale;
+  });
+  if (!dueDeposits.length) return;
+  if (!statusUrl) {
+    setMessage(globalMessage, "Could not refresh MegaPay statuses: status endpoint is not configured.", "error");
     return;
   }
 
-  button.disabled = true;
-  const originalLabel = button.textContent;
-  button.textContent = "Checking...";
-  let outcomeMessage = "";
-  let outcomeType = "info";
-
+  isRefreshingMegapayStatuses = true;
+  let failedChecks = 0;
   try {
     const { data, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError) throw sessionError;
@@ -442,52 +473,47 @@ async function recheckMegapayDeposit(button) {
     if (config.publishableKey) headers.apikey = config.publishableKey;
     if (data?.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
 
-    const response = await fetch(statusUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        action: "status",
-        transaction_request_id: transactionRequestId,
-        reference: reference || null,
-        email: button.dataset.email || null,
-      }),
-    });
-    const result = await response.json().catch(() => null);
-    if (!result || typeof result !== "object") {
-      throw new Error("Payment status service returned an invalid response.");
-    }
-    if (!response.ok || result.ok !== true) {
-      throw new Error(result.error || `Payment status check failed (${response.status}).`);
+    for (let i = 0; i < dueDeposits.length; i += MEGAPAY_STATUS_REFRESH_CONCURRENCY) {
+      const batch = dueDeposits.slice(i, i + MEGAPAY_STATUS_REFRESH_CONCURRENCY);
+      await Promise.all(batch.map(async (deposit) => {
+        const reference = String(deposit.reference || "");
+        megapayStatusLastCheckedAt.set(reference, Date.now());
+        try {
+          const response = await fetch(statusUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              action: "status",
+              transaction_request_id: deposit.transaction_request_id,
+              reference: deposit.reference || null,
+              email: deposit.email || deposit.user_email || null,
+            }),
+          });
+          const result = await response.json().catch(() => null);
+          if (!result || typeof result !== "object" || !response.ok || result.ok !== true || result.verified !== true) {
+            throw new Error(result?.error || result?.reason || `Status check failed (${response.status}).`);
+          }
+        } catch (error) {
+          failedChecks += 1;
+          console.warn(`Could not refresh MegaPay status for ${deposit.reference || deposit.id}:`, error);
+        }
+      }));
     }
 
-    const status = String(result.status || "unknown").toLowerCase();
-    if (result.verified === true
-      && (status === "completed" || result.credited === true || result.already_credited === true)) {
-      outcomeMessage = `Deposit ${reference || transactionRequestId} was verified and credited.`;
-      outcomeType = "success";
-    } else if (result.verified === true && ["failed", "cancelled"].includes(status)) {
-      outcomeMessage = `MegaPay verified this deposit as ${status}; no funds were credited.`;
-      outcomeType = "error";
-    } else if (result.verified === true) {
-      outcomeMessage = `MegaPay status is ${status}; completion is not confirmed, so no funds were credited.`;
-      outcomeType = "info";
-    } else {
-      throw new Error(result.error || result.reason || "The payment has not been verified by MegaPay.");
-    }
+    await loadDepositRecords();
+    setMessage(
+      globalMessage,
+      failedChecks
+        ? `Could not refresh ${failedChecks} MegaPay deposit status${failedChecks === 1 ? "" : "es"}. Showing the last saved status.`
+        : "MegaPay deposit statuses refreshed from the provider.",
+      failedChecks ? "error" : "success",
+    );
   } catch (error) {
-    outcomeMessage = `Could not check deposit status: ${getErrorMessage(error)}`;
-    outcomeType = "error";
+    console.error("Could not refresh MegaPay deposit statuses:", error);
+    setMessage(globalMessage, `Could not refresh MegaPay deposit statuses: ${getErrorMessage(error)}`, "error");
   } finally {
-    button.disabled = false;
-    button.textContent = originalLabel;
+    isRefreshingMegapayStatuses = false;
   }
-
-  const refreshResults = await Promise.allSettled([loadDepositRecords(), loadOverview()]);
-  if (refreshResults.some((result) => result.status === "rejected")) {
-    setMessage(globalMessage, `${outcomeMessage} Dashboard refresh also failed; use Refresh deposits to retry.`, "error");
-    return;
-  }
-  setMessage(globalMessage, outcomeMessage, outcomeType);
 }
 
 async function loadDepositRecords() {
@@ -530,6 +556,7 @@ async function loadDepositRecords() {
   setText("pendingDepositCount", String(pendingCount));
   setText("pendingDepositAmount", formatKsh(pendingTotal));
   setText("completedDepositCount", String(confirmed.length));
+  void reconcilePendingMegapayDeposits(all);
 }
 
 async function loadAll() {
@@ -560,11 +587,6 @@ document.getElementById("refreshDeposits")?.addEventListener("click", async () =
   if (btn) { btn.disabled = true; btn.textContent = "Refreshing..."; }
   await Promise.allSettled([loadDepositRecords(), loadOverview()]);
   if (btn) { btn.disabled = false; btn.textContent = "Refresh deposits"; }
-});
-document.getElementById("pendingDepositsBody")?.addEventListener("click", async (event) => {
-  const button = event.target.closest("[data-recheck-megapay]");
-  if (!button) return;
-  await recheckMegapayDeposit(button);
 });
 document.getElementById("refreshAll")?.addEventListener("click", loadAll);
 
