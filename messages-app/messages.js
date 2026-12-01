@@ -316,6 +316,12 @@ function formatKsh(amount) {
   return "Ksh" + safe.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function normalizeMpesaCurrency(text) {
+  return String(text || "")
+    .replace(/\bUSD\b/gi, "KES")
+    .replace(/(^|[\s([=:])\$\s*(?=\d)/g, "$1KES ");
+}
+
 function formatMpesaDate(value) {
   const d = value ? new Date(value) : new Date();
   if (Number.isNaN(d.getTime())) return "23/11/26";
@@ -740,7 +746,10 @@ function renderNexaTradeMpesaDetail(msg) {
     ? msg.body.replace(/^TEST CONFIRMATION \(SIMULATED - NO REAL M-PESA TRANSFER\)(\r?\n)/, "")
     : "";
   const smsText = storedSmsText && !storedSmsText.startsWith("DEMO NOTIFICATION:")
-    ? storedSmsText
+    ? normalizeMpesaCurrency(storedSmsText).replace(
+      /\bnew nexatrade test balance(?:\s+is)?\b/gi,
+      "New M-PESA balance is"
+    )
     : fallbackSmsText;
 
 
