@@ -1460,7 +1460,11 @@ a.mpesa-inline-link {
 }
 
 .mpesa-rich-wrap {
-  margin: 3px 0 0 !important;
+  margin: -12px 0 0 !important;
+}
+
+.mpesa-sms-bubble {
+  padding-bottom: 16px !important;
 }
 
 .bubble-list {
