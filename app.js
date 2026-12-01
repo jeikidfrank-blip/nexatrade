@@ -570,13 +570,17 @@ function drawChart() {
     const color = up ? "#17e66a" : "#ff4b52";
     const bodyTop = Math.min(openY, closeY);
     const bodyHeight = Math.max(1.5, Math.abs(closeY - openY));
+    const bodyBottom = bodyTop + bodyHeight;
+    const maxWickHeight = Math.max(2, Math.min(7, bodyHeight * 0.45));
+    const upperWick = Math.max(2, Math.min(maxWickHeight, bodyTop - highY));
+    const lowerWick = Math.max(2, Math.min(maxWickHeight, lowY - bodyBottom));
 
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(Math.round(x) + 0.5, Math.round(highY));
-    ctx.lineTo(Math.round(x) + 0.5, Math.round(lowY));
+    ctx.moveTo(Math.round(x) + 0.5, Math.round(bodyTop - upperWick));
+    ctx.lineTo(Math.round(x) + 0.5, Math.round(bodyBottom + lowerWick));
     ctx.stroke();
 
     ctx.fillRect(Math.round(x - bodyW / 2), Math.round(bodyTop), Math.max(1, Math.round(bodyW)), Math.max(1, Math.round(bodyHeight)));
@@ -656,18 +660,28 @@ function generateCandles(market) {
   const candles = [];
   const interval = getTimeframeInterval();
   const historyCount = 300;
-  const baseVol = Math.max(0.00004, (market.volatility || 0.0007) * (interval === 15000 ? 0.28 : 0.45));
+  const baseVol = Math.max(0.00008, (market.volatility || 0.0007) * (interval === 15000 ? 0.8 : 1.05));
   const targetPrice = Number(market.price) || 1;
 
   let close = targetPrice * (1 + (Math.random() - 0.5) * baseVol * 2);
+  let trendDirection = 0;
+  let trendStrength = 0;
+  let trendCandlesRemaining = 0;
   const lastIntervalStart = Math.floor(Date.now() / interval) * interval;
 
   for (let index = 0; index < historyCount; index += 1) {
     const open = close;
-    const drift = (targetPrice - open) / Math.max(targetPrice, 0.0001) * 0.08;
-    const impulse = (Math.random() - 0.5) * baseVol * 0.4;
-    const trend = ((market.change || 0) / 100) * 0.006 * baseVol;
+    if (trendCandlesRemaining <= 0) {
+      trendDirection = Math.random() < 0.5 ? -1 : 1;
+      trendStrength = baseVol * (0.12 + Math.random() * 0.28);
+      trendCandlesRemaining = 4 + Math.floor(Math.random() * 7);
+    }
+
+    const drift = (targetPrice - open) / Math.max(targetPrice, 0.0001) * 0.06;
+    const impulse = (Math.random() - 0.5) * baseVol * 0.7;
+    const trend = trendDirection * trendStrength + ((market.change || 0) / 100) * 0.006 * baseVol;
     close = Math.max(0.0001, open * (1 + impulse + trend + drift));
+    trendCandlesRemaining -= 1;
 
     if (index === historyCount - 1) {
       close = market.price;
@@ -768,6 +782,11 @@ function renderCandleCountdown() {
   }
 }
 
+function isLatestCandleBullish() {
+  const candle = state.candles[state.candles.length - 1];
+  return !candle || Number(candle.close) >= Number(candle.open);
+}
+
 function syncActiveMarketCandle(price) {
   if (!state.candles.length) return;
   const market = activeMarket();
@@ -839,7 +858,7 @@ function tickLiveChart() {
   if (!last) return;
   const interval = getTimeframeInterval();
   const progress = interval > 0 ? Math.max(0, Math.min(1, (Date.now() - last.startedAt) / interval)) : 0;
-  const baseVol = Math.max(0.00002, (market.volatility || 0.0007) * 0.16);
+  const baseVol = Math.max(0.00002, (market.volatility || 0.0007) * 0.3);
   const noise = (Math.random() - 0.5) * baseVol;
   const pulse = Math.sin(Date.now() / 2400) * baseVol * 0.08;
   const revert = ((market.dayOpen - market.price) / Math.max(market.dayOpen, 0.0001)) * 0.008 * baseVol;
@@ -866,7 +885,7 @@ function tickLiveChart() {
   const changePct = Number(market.change || 0);
   if (chartPrice) {
     chartPrice.textContent = formatExactPrice(market, displayPrice);
-    chartPrice.classList.toggle("down", changePct < 0);
+    chartPrice.classList.toggle("down", !isLatestCandleBullish());
   }
   if (chartChange) {
     chartChange.textContent = `${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`;
@@ -920,7 +939,7 @@ function renderChart() {
   const changePct = Number(market.change || 0);
   if (chartPrice) {
     chartPrice.textContent = formatExactPrice(market, displayPrice);
-    chartPrice.classList.toggle("down", changePct < 0);
+    chartPrice.classList.toggle("down", !isLatestCandleBullish());
   }
   if (chartChange) {
     chartChange.textContent = `${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%`;
