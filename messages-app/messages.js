@@ -794,6 +794,7 @@ function closeThread() {
   }
   if (els.threadView) els.threadView.hidden = true;
   if (els.inboxView) els.inboxView.hidden = false;
+  if (els.topBar) els.topBar.hidden = false;
   if (els.fab) els.fab.hidden = false;
   renderInbox();
 }
