@@ -227,7 +227,7 @@ const els = {
   pairingForm: document.getElementById("pairingForm"),
   pairingCodeInput: document.getElementById("pairingCodeInput"),
   pairingSubmitBtn: document.getElementById("pairingSubmitBtn"),
-  pairingStatus: document.getElementById("pairingStatus"),statusTime: document.getElementById("statusTime"),
+  pairingStatus: document.getElementById("pairingStatus"), statusTime: document.getElementById("statusTime"),
   topBar: document.getElementById("topBar"),
   threadList: document.getElementById("threadList"),
   inboxView: document.getElementById("inboxView"),
@@ -276,7 +276,10 @@ function escapeHtml(value) {
 function formatMoney(amount) {
   const n = Number(amount);
   const safe = Number.isFinite(n) ? n : 0;
-  return `$${safe.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return "Ksh " + safe.toLocaleString("en-KE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
 }
 
 function relativeTime(value) {
@@ -922,7 +925,7 @@ async function startApp() {
     state.pollingStarted = true;
     setInterval(() => {
       if (document.visibilityState === "hidden" || !getMessagesDeviceToken()) return;
-      refreshAll(false).catch(() => {});
+      refreshAll(false).catch(() => { });
     }, 12000);
   }
 }
@@ -962,7 +965,7 @@ function init() {
         state.pollingStarted = true;
         setInterval(() => {
           if (document.visibilityState === "hidden" || !getMessagesDeviceToken()) return;
-          refreshAll(false).catch(() => {});
+          refreshAll(false).catch(() => { });
         }, 12000);
       }
     } catch (error) {
