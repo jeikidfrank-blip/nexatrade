@@ -723,7 +723,6 @@ function renderNexaTradeMpesaDetail(msg) {
   const txKey = String((msg && (msg.id || msg.transaction_id || msg.reference)) || code);
   const balance = formatKsh(recordNexaMpesaWithdrawal(amountValue, txKey));
   const fallbackSmsText = [
-    "" ,
     code,
     "Confirmed.You have",
     `received ${amount} from`,

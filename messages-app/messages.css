@@ -1438,7 +1438,7 @@ a.mpesa-inline-link {
 
 .mpesa-sms-bubble {
   display: inline-block !important;
-  width: fit-content !important;
+  width: min(66vw, 300px) !important;
   max-width: min(88vw, 322px) !important;
   min-width: 0 !important;
   height: auto !important;
@@ -1453,8 +1453,8 @@ a.mpesa-inline-link {
   height: auto !important;
   margin: 0 !important;
   padding: 0 !important;
-  font-size: 15px !important;
-  line-height: 1.25 !important;
+  font-size: 18px !important;
+  line-height: 1.1 !important;
   white-space: pre-line !important;
   overflow-wrap: anywhere !important;
 }
