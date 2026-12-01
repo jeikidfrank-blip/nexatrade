@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexatrade-messages-v9";
+const CACHE_NAME = "nexatrade-messages-v10";
 const APP_SHELL = [
   "./messages.html",
   "./messages.css",
