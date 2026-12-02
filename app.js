@@ -1949,9 +1949,10 @@ function setFundsCheckoutResult(message, isError, status) {
     success: "Payment successful",
     failed: "Payment failed",
   };
+  const errorClass = isError && statusType === "info" ? " error" : "";
 
   box.hidden = false;
-  box.className = `funds-checkout-result ${statusType}`;
+  box.className = `funds-checkout-result ${statusType}${errorClass}`;
   modal.classList.toggle("payment-status-active", isStatusCard);
   icon.textContent = statusType === "success" ? "✓" : statusType === "failed" ? "×" : "";
   title.textContent = statusTitles[statusType] || "";
@@ -2150,15 +2151,7 @@ function openFundsModal(preferredAction) {
   updateFundsActionButton();
 
   $("#funds-modal").hidden = false;
-  if (state.pendingMegapayDeposit) {
-    setFundsCheckoutResult(
-      "Complete the M-Pesa prompt on your phone. We will update your account automatically.",
-      false,
-      "pending",
-    );
-  } else {
-    $("#funds-amount").focus();
-  }
+  $("#funds-amount").focus();
 }
 
 function closeFundsModal() {
@@ -2525,6 +2518,12 @@ async function submitExternalDeposit(amount, providerId) {
     }
   } catch (_) { accessToken = null; }
 
+  setFundsCheckoutResult(
+    "Sending the STK push request to your phone. Please wait.",
+    false,
+    "pending",
+  );
+
   const result = await api.createCheckout(providerId, {
     amount: amount,
     currency: "KES",
@@ -2706,7 +2705,10 @@ async function submitDemoFunds() {
     }
   } catch (error) {
     const message = getErrorMessage(error, "Could not update funds.");
-    if (useExternalProvider) setFundsCheckoutResult(message, true);
+    if (useExternalProvider && !state.pendingMegapayDeposit) {
+      const requestWasStarted = $("#funds-modal").classList.contains("payment-status-active");
+      setFundsCheckoutResult(message, true, requestWasStarted ? "failed" : "info");
+    }
     toast(`Could not update funds: ${message}`, true);
   } finally {
     $("#confirm-funds").disabled = false;
