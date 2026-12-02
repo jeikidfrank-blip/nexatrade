@@ -184,6 +184,9 @@
         <button class="nav-link" data-view="Markets"><span class="nav-icon">⌁</span>Markets</button>
         <button class="nav-link" data-view="History"><span class="nav-icon">▤</span>History</button>
         <button class="nav-link" data-view="Transfer"><span class="nav-icon">⇄</span>Internal transfer</button>
+        <button class="nav-link" id="promotions-button" type="button">
+          <span class="nav-icon">🎁</span>Promotions
+        </button>
         <div class="profile-menu" id="profile-menu">
           <button type="button" class="nav-link profile-menu-button" id="profile-button" aria-expanded="false"
             aria-controls="profile-details">
@@ -612,6 +615,33 @@
     </main>
   </div>
 
+  <div class="promotions-overlay" id="promotions-overlay" hidden>
+  <section class="promotions-card" role="dialog" aria-modal="true" aria-labelledby="promotions-title">
+    <button type="button" class="promotions-close" id="close-promotions" aria-label="Close promotions">×</button>
+    <div class="promotions-content">
+      <div class="promotions-gift">🎁</div>
+      <p class="promotions-eyebrow">NEXATRADE SPECIAL OFFER</p>
+      <h1 id="promotions-title">Festive Trading Celebration</h1>
+      <p class="promotions-description">
+        Celebrate with NexaTrade! Your special promotional period is running.
+        Don't miss the opportunity to participate.
+      </p>
+      <div class="promotions-countdown">
+        <p>TIME REMAINING</p>
+        <div class="countdown-units">
+          <div><strong id="promotion-days">30</strong><span>Days</span></div>
+          <div><strong id="promotion-hours">00</strong><span>Hours</span></div>
+          <div><strong id="promotion-minutes">00</strong><span>Minutes</span></div>
+          <div><strong id="promotion-seconds">00</strong><span>Seconds</span></div>
+        </div>
+      </div>
+      <button type="button" class="promotions-deposit" id="promotion-deposit">
+        Deposit Funds <span>→</span>
+      </button>
+      <p class="promotions-note">Your account and existing transactions remain unchanged.</p>
+    </div>
+  </section>
+</div>
   <button type="button" class="menu-backdrop" id="menu-backdrop" aria-label="Close navigation menu" hidden></button>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
   <div class="modal-backdrop" id="funds-modal" hidden>

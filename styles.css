@@ -5988,3 +5988,216 @@ select {
 
 
 
+
+/* ===== NEXATRADE FESTIVE PROMOTIONS ===== */
+.promotions-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(35, 180, 125, .22), transparent 55%),
+    rgba(3, 12, 10, .94);
+  backdrop-filter: blur(12px);
+}
+
+.promotions-overlay[hidden] {
+  display: none;
+}
+
+.promotions-card {
+  position: relative;
+  width: min(100%, 650px);
+  overflow: hidden;
+  border: 1px solid rgba(218, 180, 91, .55);
+  border-radius: 25px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(30, 145, 95, .24), transparent 55%),
+    linear-gradient(145deg, #142b24, #091713 75%);
+  color: #fff;
+  box-shadow: 0 25px 100px rgba(0, 0, 0, .55);
+}
+
+.promotions-card::before,
+.promotions-card::after {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.promotions-card::before {
+  width: 230px;
+  height: 230px;
+  top: -130px;
+  left: -100px;
+  border: 1px solid rgba(235, 196, 112, .25);
+}
+
+.promotions-card::after {
+  width: 190px;
+  height: 190px;
+  right: -100px;
+  bottom: -100px;
+  border: 1px solid rgba(235, 196, 112, .2);
+}
+
+.promotions-close {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  right: 15px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 50%;
+  background: rgba(255,255,255,.09);
+  color: #fff;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.promotions-content {
+  position: relative;
+  z-index: 1;
+  padding: 48px 35px 35px;
+  text-align: center;
+}
+
+.promotions-gift {
+  margin-bottom: 15px;
+  font-size: 64px;
+  filter: drop-shadow(0 8px 18px rgba(232, 185, 87, .3));
+}
+
+.promotions-eyebrow {
+  margin: 0 0 12px;
+  color: #e8c477;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.promotions-content h1 {
+  margin: 0 auto 14px;
+  color: #f7dfaa;
+  font-size: clamp(27px, 5vw, 39px);
+  line-height: 1.15;
+}
+
+.promotions-description {
+  max-width: 460px;
+  margin: 0 auto 27px;
+  color: #c5d5cc;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.promotions-countdown {
+  margin: 0 auto 27px;
+  padding: 20px 15px;
+  border: 1px solid rgba(232, 196, 119, .3);
+  border-radius: 17px;
+  background: rgba(0, 0, 0, .22);
+}
+
+.promotions-countdown > p {
+  margin: 0 0 16px;
+  color: #e8c477;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.countdown-units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.countdown-units > div {
+  display: grid;
+  gap: 7px;
+}
+
+.countdown-units strong {
+  display: block;
+  padding: 13px 3px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 10px;
+  background: rgba(255,255,255,.07);
+  color: #fff1c9;
+  font-size: clamp(23px, 5vw, 34px);
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-units span {
+  color: #aebfb5;
+  font-size: 11px;
+}
+
+.promotions-deposit {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #d9ad55, #f5d991);
+  color: #17251c;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s, filter .2s;
+}
+
+.promotions-deposit:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.promotions-deposit span {
+  font-size: 20px;
+}
+
+.promotions-note {
+  margin: 17px 0 0;
+  color: #9fb2a6;
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .promotions-overlay {
+    padding: 12px;
+  }
+
+  .promotions-card {
+    border-radius: 19px;
+  }
+
+  .promotions-content {
+    padding: 45px 17px 24px;
+  }
+
+  .promotions-gift {
+    font-size: 52px;
+  }
+
+  .promotions-countdown {
+    padding: 16px 9px;
+  }
+
+  .countdown-units {
+    gap: 6px;
+  }
+
+  .countdown-units strong {
+    padding: 12px 1px;
+    font-size: 24px;
+  }
+}

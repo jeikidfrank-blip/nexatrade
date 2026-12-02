@@ -3899,3 +3899,101 @@ if (document.readyState === "loading") {
 } else {
   initializeAuth();
 }
+
+// ===== NEXATRADE FESTIVE PROMOTIONS =====
+(() => {
+  const button = document.getElementById("promotions-button");
+  const overlay = document.getElementById("promotions-overlay");
+  const closeButton = document.getElementById("close-promotions");
+  const depositButton = document.getElementById("promotion-deposit");
+
+  if (!button || !overlay || !closeButton || !depositButton) {
+    console.warn("Promotions UI elements could not be found.");
+    return;
+  }
+
+  const storageKey = "nexatrade_promotion_end_v1";
+  let countdownInterval = null;
+
+  function getPromotionEnd() {
+    let end = Number(localStorage.getItem(storageKey));
+
+    if (!Number.isFinite(end) || end <= 0) {
+      end = Date.now() + 30 * 24 * 60 * 60 * 1000;
+      localStorage.setItem(storageKey, String(end));
+    }
+
+    return end;
+  }
+
+  function updateCountdown() {
+    const remaining = Math.max(0, getPromotionEnd() - Date.now());
+    const totalSeconds = Math.floor(remaining / 1000);
+
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    document.getElementById("promotion-days").textContent = String(days).padStart(2, "0");
+    document.getElementById("promotion-hours").textContent = String(hours).padStart(2, "0");
+    document.getElementById("promotion-minutes").textContent = String(minutes).padStart(2, "0");
+    document.getElementById("promotion-seconds").textContent = String(seconds).padStart(2, "0");
+
+    if (remaining <= 0 && countdownInterval) {
+      window.clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+  }
+
+  function openPromotions() {
+    if (typeof setNavigationMenuOpen === "function") {
+      setNavigationMenuOpen(false);
+    }
+
+    getPromotionEnd();
+    updateCountdown();
+
+    if (countdownInterval) window.clearInterval(countdownInterval);
+    countdownInterval = window.setInterval(updateCountdown, 1000);
+
+    overlay.hidden = false;
+    closeButton.focus();
+  }
+
+  function closePromotions() {
+    overlay.hidden = true;
+    if (countdownInterval) {
+      window.clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+    button.focus();
+  }
+
+  button.addEventListener("click", openPromotions);
+  closeButton.addEventListener("click", closePromotions);
+
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) closePromotions();
+  });
+
+  depositButton.addEventListener("click", async () => {
+    closePromotions();
+
+    if (typeof selectAccountMode === "function") {
+      await selectAccountMode("real");
+    }
+
+    if (typeof openFundsModal === "function") {
+      openFundsModal("deposit");
+    } else {
+      console.error("The existing deposit modal function is unavailable.");
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !overlay.hidden) {
+      closePromotions();
+    }
+  });
+})();
