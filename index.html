@@ -635,7 +635,12 @@
             withdrawing.</p>
         </div>
       </div>
-      <div class="funds-checkout-result" id="funds-checkout-result" hidden aria-live="polite"></div>
+      <div class="funds-checkout-result" id="funds-checkout-result" hidden aria-live="polite">
+        <span class="funds-status-icon" id="funds-status-icon" aria-hidden="true"></span>
+        <h3 id="funds-status-title"></h3>
+        <p id="funds-status-message"></p>
+        <button type="button" id="funds-status-action" hidden>Continue</button>
+      </div>
       <button class="trade-submit buy-submit" id="confirm-funds">Deposit demo funds <span>→</span></button>
     </section>
   </div>

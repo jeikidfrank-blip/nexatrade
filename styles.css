@@ -3099,6 +3099,179 @@ h1 {
   border-color: rgba(236, 114, 122, 0.35);
 }
 
+#funds-modal.payment-status-active {
+  backdrop-filter: blur(5px);
+}
+
+#funds-modal.payment-status-active .modal {
+  width: min(100%, 660px);
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 34px;
+  border-color: #294256;
+  border-radius: 24px;
+  background: #101a25;
+  text-align: center;
+}
+
+#funds-modal.payment-status-active .modal-close,
+#funds-modal.payment-status-active .modal-mark,
+#funds-modal.payment-status-active #funds-title,
+#funds-modal.payment-status-active #funds-description,
+#funds-modal.payment-status-active #funds-action-field,
+#funds-modal.payment-status-active #funds-amount-field,
+#funds-modal.payment-status-active #funds-provider-field,
+#funds-modal.payment-status-active #funds-provider-details,
+#funds-modal.payment-status-active #funds-withdrawal-details,
+#funds-modal.payment-status-active #confirm-funds {
+  display: none;
+}
+
+#funds-modal.payment-status-active .funds-checkout-result:not([hidden]) {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+#funds-status-title:empty {
+  display: none;
+}
+
+#funds-status-icon {
+  display: none;
+}
+
+.funds-checkout-result.pending #funds-status-icon,
+.funds-checkout-result.success #funds-status-icon,
+.funds-checkout-result.failed #funds-status-icon {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 27px;
+  border-radius: 50%;
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.funds-checkout-result.pending #funds-status-icon {
+  border: 5px solid #438cff;
+  border-top-color: transparent;
+  color: transparent;
+  animation: funds-status-spin 1s linear infinite;
+}
+
+.funds-checkout-result.success #funds-status-icon {
+  border: 5px solid #2ed18a;
+  color: #2ed18a;
+}
+
+.funds-checkout-result.failed #funds-status-icon {
+  border: 5px solid #ff647b;
+  color: #ff8293;
+}
+
+#funds-status-title {
+  margin: 0 0 12px;
+  color: #f6f9fc;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+#funds-status-message {
+  max-width: 470px;
+  margin: 0 0 32px;
+  color: #a7b5c5;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+#funds-status-action {
+  width: min(100%, 340px);
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid #29445a;
+  border-radius: 10px;
+  background: transparent;
+  color: #d7e2ee;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#funds-status-action:hover {
+  border-color: #438cff;
+  color: #fff;
+}
+
+.funds-checkout-result.success #funds-status-action,
+.funds-checkout-result.failed #funds-status-action {
+  border-color: transparent;
+  background: linear-gradient(110deg, #2586f4, #2765dc);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#funds-status-action[hidden] {
+  display: none;
+}
+
+@keyframes funds-status-spin {
+  to { transform: rotate(360deg); }
+}
+
+[data-theme="light"] #funds-modal.payment-status-active .modal {
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+[data-theme="light"] #funds-status-title {
+  color: var(--text);
+}
+
+[data-theme="light"] #funds-status-message {
+  color: var(--muted);
+}
+
+[data-theme="light"] .funds-checkout-result.pending #funds-status-action {
+  border-color: var(--line);
+  color: var(--text);
+}
+
+@media (max-width: 480px) {
+  #funds-modal.payment-status-active .modal {
+    min-height: 360px;
+    padding: 34px 20px;
+  }
+
+  .funds-checkout-result.pending #funds-status-icon,
+  .funds-checkout-result.success #funds-status-icon,
+  .funds-checkout-result.failed #funds-status-icon {
+    width: 92px;
+    height: 92px;
+    margin-bottom: 23px;
+    font-size: 48px;
+  }
+
+  #funds-status-message {
+    font-size: 14px;
+  }
+}
+
 .amount-presets button:disabled {
   cursor: not-allowed;
   opacity: .5;
