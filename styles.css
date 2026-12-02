@@ -436,22 +436,6 @@ body.otp-open {
   font-size: 11px;
 }
 
-.otp-submit {
-  width: 100%;
-  min-height: 43px;
-  border: 0;
-  border-radius: 6px;
-  background: #25bc8b;
-  color: #081b16;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.otp-submit:disabled {
-  opacity: .55;
-  cursor: wait;
-}
-
 .auth-notice {
   margin-top: 16px;
   padding-top: 12px;

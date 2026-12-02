@@ -2978,6 +2978,7 @@ function showAuthMessage(message) {
 
 let pendingOtpVerification = null;
 let otpAutoFillTimers = [];
+const OTP_MINIMUM_DISPLAY_MS = 2000;
 
 function generateVerificationCode() {
   if (window.crypto && window.crypto.getRandomValues) {
@@ -3005,16 +3006,50 @@ function closeOtpModal(suppressOnClose = false) {
   }
 }
 
+async function completeOtpVerification() {
+  if (!pendingOtpVerification || pendingOtpVerification.verifying) return;
+  const inputs = $$("#otp-inputs input");
+  if (inputs.length !== 6 || inputs.some((input) => !input.value)) return;
+
+  const status = $("#otp-status");
+  const enteredCode = inputs.map((input) => input.value).join("");
+  if (enteredCode !== pendingOtpVerification.code) {
+    if (status) status.textContent = "The code does not match. Try again.";
+    return;
+  }
+
+  pendingOtpVerification.verifying = true;
+  const verification = pendingOtpVerification;
+  if (status) status.textContent = "Code filled. Opening your account…";
+  const remainingDisplayTime = Math.max(
+    0,
+    OTP_MINIMUM_DISPLAY_MS - (Date.now() - verification.openedAt)
+  );
+  if (remainingDisplayTime) {
+    await new Promise((resolve) => window.setTimeout(resolve, remainingDisplayTime));
+  }
+  if (pendingOtpVerification !== verification) return;
+
+  const { onVerified } = verification;
+  closeOtpModal(true);
+  if (typeof onVerified === "function") {
+    try {
+      await onVerified();
+    } catch (error) {
+      showAuthError(getErrorMessage(error, "Could not finish signing in."));
+    }
+  }
+}
+
 function openOtpModal(options) {
   const modal = $("#otp-modal");
   const codeDisplay = $("#otp-code-display");
   const inputs = $$("#otp-inputs input");
   const status = $("#otp-status");
-  const submit = $("#otp-submit");
   if (!modal || !codeDisplay || !inputs.length) return;
 
   clearOtpAutoFillTimers();
-  pendingOtpVerification = options || null;
+  pendingOtpVerification = { ...options, openedAt: Date.now(), verifying: false };
   const code = generateVerificationCode();
   pendingOtpVerification.code = code;
 
@@ -3023,7 +3058,6 @@ function openOtpModal(options) {
     input.value = "";
   });
   if (status) status.textContent = "Filling code automatically…";
-  if (submit) submit.disabled = true;
   modal.hidden = false;
   document.body.classList.add("otp-open");
 
@@ -3035,8 +3069,7 @@ function openOtpModal(options) {
         inputs[index + 1].focus();
       } else {
         input.blur();
-        if (submit) submit.disabled = false;
-        if (status) status.textContent = "Code filled. Continue to open your account.";
+        completeOtpVerification();
       }
     }, 250 * (index + 1));
     otpAutoFillTimers.push(timer);
@@ -3045,7 +3078,6 @@ function openOtpModal(options) {
 
 function initializeOtpModal() {
   const modal = $("#otp-modal");
-  const submit = $("#otp-submit");
   const inputs = $$("#otp-inputs input");
   if (!modal) return;
 
@@ -3059,10 +3091,7 @@ function initializeOtpModal() {
       if (input.value && index < inputs.length - 1) {
         inputs[index + 1].focus();
       }
-      const submitButton = $("#otp-submit");
-      if (submitButton) {
-        submitButton.disabled = inputs.some((field) => !field.value);
-      }
+      if (inputs.every((field) => field.value)) completeOtpVerification();
     });
 
     input.addEventListener("keydown", (event) => {
@@ -3080,27 +3109,7 @@ function initializeOtpModal() {
     inputs.forEach((input, index) => {
       input.value = pasted[index] || "";
     });
-    const submitButton = $("#otp-submit");
-    if (submitButton) submitButton.disabled = pasted.length !== 6;
-  });
-
-  submit?.addEventListener("click", async () => {
-    if (!pendingOtpVerification) return;
-    const enteredCode = inputs.map((input) => input.value).join("");
-    const status = $("#otp-status");
-    if (enteredCode !== pendingOtpVerification.code) {
-      if (status) status.textContent = "The code does not match. Try again.";
-      return;
-    }
-
-    submit.disabled = true;
-    if (status) status.textContent = "Verified. Opening your account…";
-
-    const { onVerified } = pendingOtpVerification;
-    closeOtpModal(true);
-    if (typeof onVerified === "function") {
-      await onVerified();
-    }
+    if (pasted.length === 6) completeOtpVerification();
   });
 }
 
