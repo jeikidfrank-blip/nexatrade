@@ -5915,5 +5915,76 @@ select {
   color: #ffffff;
 }
 
+/* Keep trade result popup above the entire NexaTrade interface */
+#trade-result:not(.is-notice) {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+
+  transform: translate(-50%, -50%) !important;
+
+  z-index: 2147483647 !important;
+
+  width: min(420px, calc(100vw - 28px)) !important;
+  max-height: calc(100dvh - 40px) !important;
+  overflow-y: auto !important;
+
+  margin: 0 !important;
+  box-sizing: border-box !important;
+
+  isolation: isolate;
+}
+
+/* Keep the popup visible above chart overlays */
+#trade-result:not(.is-notice) {
+  box-shadow:
+    0 0 0 100vmax rgba(3, 7, 18, 0.68),
+    0 24px 75px rgba(0, 0, 0, 0.65),
+    0 0 35px rgba(59, 130, 246, 0.12);
+}
+
+/* Ensure popup details remain accessible on smaller phones */
+@media (max-width: 480px) {
+  #trade-result:not(.is-notice) {
+    width: calc(100vw - 28px) !important;
+    max-height: calc(100dvh - 32px) !important;
+    padding: 22px 18px;
+  }
+}
+
+/* Compact trade result detail boxes */
+#trade-result:not(.is-notice) .trade-result-details {
+  gap: 8px !important;
+}
+
+#trade-result:not(.is-notice) .trade-result-detail {
+  padding: 9px 11px !important;
+  gap: 5px !important;
+  border-radius: 10px !important;
+  min-height: 65px;
+}
+
+#trade-result:not(.is-notice) .trade-result-detail span {
+  font-size: 10px !important;
+  letter-spacing: 0.25px !important;
+}
+
+#trade-result:not(.is-notice) .trade-result-detail strong {
+  font-size: 12px !important;
+  letter-spacing: 0 !important;
+}
+
+@media (max-width: 480px) {
+  #trade-result:not(.is-notice) .trade-result-detail {
+    padding: 8px 10px !important;
+    min-height: 60px;
+  }
+}
+
+
+
+
 
 
