@@ -1032,6 +1032,12 @@ function renderAccountMode() {
     ? "DEMO · No real money involved"
     : "";
 
+  const depositButton = $("#balance-deposit");
+  if (depositButton) {
+    depositButton.textContent = isDemo ? "Reset balance" : "Deposit";
+    depositButton.setAttribute("aria-label", isDemo ? "Reset demo balance to KSh 10,000" : "Deposit funds");
+  }
+
   $("#order-mode-description").textContent = isDemo
     ? "Demo position · server-priced execution"
     : "Market order";
@@ -2601,6 +2607,40 @@ async function submitDemoFunds() {
   }
 }
 
+async function resetDemoBalance() {
+  if (state.accountMode !== "demo") return;
+  if (state.isSubmittingTrade || state.isSubmittingTransfer) {
+    toast("Wait for the current trade or transfer to finish before resetting your demo balance.", true);
+    return;
+  }
+  if (!supabaseClient) {
+    toast("Supabase is not configured. Could not reset your demo balance.", true);
+    return;
+  }
+
+  const button = $("#balance-deposit");
+  if (button) button.disabled = true;
+  try {
+    const { error } = await supabaseClient.rpc("demo_set_balance", { p_balance: 10000 });
+    if (error) throw error;
+
+    state.balance = await loadDemoBalance();
+    renderBalance();
+    try {
+      await loadDemoDeposits();
+    } catch (error) {
+      console.error("Demo balance reset, but transaction history could not be refreshed:", error);
+      toast(`Demo balance reset to ${money(state.balance)}, but transaction history could not be refreshed.`, true);
+      return;
+    }
+    toast(`Demo balance reset to ${money(state.balance)}.`);
+  } catch (error) {
+    toast(`Could not reset demo balance: ${getErrorMessage(error, "request failed.")}`, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 
 function resetAiScanSignal() {
   const button = $("#ai-scan-button");
@@ -2721,7 +2761,13 @@ function initialize() {
   });
   $$(".account-tab").forEach((button) => button.addEventListener("click", () => selectAccountMode(button.dataset.accountMode)));
   $("#open-funds").addEventListener("click", () => openFundsModal());
-  $("#balance-deposit").addEventListener("click", () => openFundsModal());
+  $("#balance-deposit").addEventListener("click", () => {
+    if (state.accountMode === "demo") {
+      resetDemoBalance();
+    } else {
+      openFundsModal();
+    }
+  });
   $("#balance-withdraw").addEventListener("click", () => openFundsModal("withdrawal"));
   $("#close-funds").addEventListener("click", closeFundsModal);
   $("#funds-action").addEventListener("change", updateFundsActionButton);
