@@ -1,5 +1,5 @@
 -- ============================================================================
--- NexaTrade — enable trading on the "real test" account
+-- NexaTrade Ã¢â‚¬â€ enable trading on the "real test" account
 -- ----------------------------------------------------------------------------
 -- Run this ONCE in the Supabase SQL Editor, after your existing demo SQL.
 -- Safe to re-run: objects use IF NOT EXISTS, CREATE OR REPLACE, or an explicit
@@ -86,7 +86,7 @@ revoke insert, update, delete on public.real_test_accounts from anon, authentica
 grant select on public.real_test_accounts to authenticated;
 
 -- ----------------------------------------------------------------------------
--- 2b. Test-account ledger (no-op — you already created this table)
+-- 2b. Test-account ledger (no-op Ã¢â‚¬â€ you already created this table)
 --     Matching your definition exactly: deposit / withdrawal only. Position
 --     opens and closes are NOT logged here, because the client's history table
 --     would render them as "Test deposit".
@@ -320,10 +320,10 @@ begin
 
   if p_amount is null
     or p_amount::text in ('NaN', 'Infinity', '-Infinity')
-    or p_amount < 100
+    or p_amount < 200
     or p_amount <> round(p_amount, 2)
   then
-    raise exception 'The minimum position size is KSh 100, with no more than two decimal places.';
+    raise exception 'The minimum position size is KSh 200, with no more than two decimal places.';
   end if;
 
   v_price := public.real_test_price_for(p_market);
@@ -438,12 +438,12 @@ create trigger real_test_account_after_signup
   for each row execute function public.real_test_create_account_for_new_user();
 
 -- ----------------------------------------------------------------------------
--- 12. Sanity check — run this afterwards, it should return 5 rows
+-- 12. Sanity check Ã¢â‚¬â€ run this afterwards, it should return 5 rows
 -- ----------------------------------------------------------------------------
 -- select * from public.real_test_market_prices();
 
 -- ============================================================================
--- PART 2 — balance controls
+-- PART 2 Ã¢â‚¬â€ balance controls
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -486,7 +486,7 @@ end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 14. Test-account deposits and withdrawals — left exactly as you wrote them
+-- 14. Test-account deposits and withdrawals Ã¢â‚¬â€ left exactly as you wrote them
 --
 -- Your real_test_deposit / real_test_withdraw already do the right thing:
 -- validate the amount, update real_test_accounts.balance, insert a ledger row
@@ -502,7 +502,7 @@ revoke all on function public.demo_set_balance(numeric) from public, anon;
 grant execute on function public.demo_set_balance(numeric) to authenticated;
 
 -- ============================================================================
--- PART 3 — Kenya Shillings
+-- PART 3 Ã¢â‚¬â€ Kenya Shillings
 -- ----------------------------------------------------------------------------
 -- The demo market prices seeded by supabase-demo-accounts.sql are in USD, and
 -- they drive every fill. They must be re-denominated to KSh, otherwise
@@ -695,8 +695,8 @@ begin
     raise exception 'Unsupported market or trade side.';
   end if;
   if p_amount is null or p_amount::text in ('NaN', 'Infinity', '-Infinity')
-    or p_amount < 100 or p_amount <> round(p_amount, 2) then
-    raise exception 'Position amount must be at least KSh 100 with no more than two decimal places.';
+    or p_amount < 200 or p_amount <> round(p_amount, 2) then
+    raise exception 'Position amount must be at least KSh 200 with no more than two decimal places.';
   end if;
   perform 1 from public.demo_accounts where user_id = v_user_id for update;
   if not found then

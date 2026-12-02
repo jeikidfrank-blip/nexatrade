@@ -118,7 +118,7 @@ not null default 1.00;
 
 
 -- 4. Demo settlement.
--- Win: profit = stake multiplied by random multiplier 1.00–5.00.
+-- Win: profit = stake multiplied by random multiplier 1.00ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ5.00.
 -- Loss: loss = exactly the stake.
 -- Existing entry fees are refunded.
 create or replace function public.settle_demo_position(
@@ -245,9 +245,9 @@ begin
 
   if p_amount is null
      or p_amount::text in ('NaN', 'Infinity', '-Infinity')
-     or p_amount < 10
+     or p_amount < 200
      or p_amount <> round(p_amount, 2) then
-    raise exception 'Position amount must be at least $10 with no more than two decimal places.';
+    raise exception 'Position amount must be at least KSh 200 with no more than two decimal places.';
   end if;
 
   perform 1
@@ -414,9 +414,9 @@ begin
 
   if p_amount is null
      or p_amount::text in ('NaN', 'Infinity', '-Infinity')
-     or p_amount < 100
+     or p_amount < 200
      or p_amount <> round(p_amount, 2) then
-    raise exception 'The minimum position size is KSh 100, with no more than two decimal places.';
+    raise exception 'The minimum position size is KSh 200, with no more than two decimal places.';
   end if;
 
   v_price := public.real_test_price_for(p_market);

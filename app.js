@@ -1556,7 +1556,7 @@ function toast(message, isError = false) {
 }
 
 
-const MIN_POSITION = 100;
+const MIN_POSITION = 200;
 
 function availableBalance() {
   return state.accountMode === "demo" ? state.balance : state.realTestBalance;
