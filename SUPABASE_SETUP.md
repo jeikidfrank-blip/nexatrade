@@ -19,6 +19,8 @@ If an existing deployment reports that `public.demo_set_balance(p_balance)` is m
 
 To add EURUSD and BTCUSD to an existing deployment, rerun `supabase-demo-accounts.sql` followed by `supabase-real-test-trading.sql` in the SQL Editor. These scripts extend the supported markets, seed the new simulated quotes for existing and new accounts, and update the trade RPCs.
 
+Demo and real-test trades now use the same market-order inputs across all supported pairs: market, side, and amount only. Neither mode creates or checks stop-loss/take-profit levels, and quote refreshes do not auto-close positions by those levels. For an existing database using the 1:200 setup from `step7-leverage-tune.sql`, run `step8-trading-without-stop-take.sql` in the SQL Editor, then reload the site. For the standard setup, rerun `supabase-demo-accounts.sql` followed by `supabase-real-test-trading.sql` to install the updated RPCs.
+
 ## Enable withdrawal phone notifications
 
 Web Push needs a VAPID key pair, one Edge Function, and a database webhook. Keep the VAPID private key and webhook secret out of browser code and Git.

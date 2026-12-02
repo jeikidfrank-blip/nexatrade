@@ -1,4 +1,4 @@
-:root,
+﻿:root,
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #090d12;
@@ -4751,7 +4751,7 @@ h1 {
 }
 
 /* ==========================================================================
-   NexaTrade — additions for the balance controls
+   NexaTrade â€” additions for the balance controls
    Append these rules to the end of styles.css, or paste them into the modal
    section. They only add to what is already there; nothing is overridden.
    ========================================================================== */
@@ -4766,7 +4766,7 @@ select {
 }
 
 /* The funds modal now shows the transaction-type select in BOTH account modes.
-   Without the rules below it renders as default browser chrome — a light,
+   Without the rules below it renders as default browser chrome â€” a light,
    inline-block control dropped into a dark modal. */
 #funds-action-field[hidden] {
   display: none;
@@ -5680,3 +5680,4 @@ select {
     font-size: 12px;
   }
 }
+

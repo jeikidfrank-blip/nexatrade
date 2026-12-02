@@ -1014,7 +1014,7 @@ function updateOrderEstimate() {
   const quantity = amount / market.price;
   const precision = market.price < 10 ? 4 : 6;
   $("#estimated-position").textContent = `${quantity.toFixed(precision)} ${market.id}`;
-  $("#estimated-fee").textContent = money(amount * 0.001);
+  $("#estimated-fee").textContent = money(0);
   $("#available-balance").textContent = state.accountMode === "demo"
     ? money(state.balance)
     : money(state.realTestBalance);
@@ -1094,13 +1094,6 @@ function renderAccountMode() {
   updateOrderEstimate();
 }
 
-function getAutomaticTradeLevels(side, market) {
-  const factor = side === "buy" ? 10 : 0.1;
-  const stopLoss = side === "buy" ? Math.max(0.0001, market.price * 0.5) : market.price * 2;
-  const takeProfit = side === "buy" ? market.price * factor : Math.max(0.0001, market.price * 0.5);
-  return { stopLoss, takeProfit };
-}
-
 async function loadDemoBalance() {
   const { data, error } = await supabaseClient
     .from("demo_accounts")
@@ -1149,8 +1142,6 @@ function mapPositionRow(row) {
     amount: Number(row.amount),
     quantity: Number(row.quantity),
     entryPrice: Number(row.entry_price),
-    stopLoss: Number(row.stop_loss),
-    takeProfit: Number(row.take_profit),
     entryFee: Number(row.entry_fee),
     exitPrice: row.exit_price === null ? null : Number(row.exit_price),
     pnl: row.pnl === null ? null : Number(row.pnl),
@@ -1165,7 +1156,7 @@ function mapPositionRow(row) {
 async function loadDemoPositions() {
   const { data, error } = await supabaseClient
     .from("demo_positions")
-    .select("id,market,side,amount,quantity,entry_price,stop_loss,take_profit,entry_fee,exit_price,pnl,pnl_multiplier,status,opened_at,closed_at")
+    .select("id,market,side,amount,quantity,entry_price,entry_fee,exit_price,pnl,pnl_multiplier,status,opened_at,closed_at")
     .eq("user_id", state.userId)
     .order("opened_at", { ascending: false })
     .limit(500);
@@ -1210,7 +1201,7 @@ async function loadRealTestTransactions() {
 async function loadRealTestPositions() {
   const { data, error } = await supabaseClient
     .from("real_test_positions")
-    .select("id,market,side,amount,quantity,entry_price,stop_loss,take_profit,entry_fee,exit_price,pnl,status,opened_at,closed_at")
+    .select("id,market,side,amount,quantity,entry_price,entry_fee,exit_price,pnl,pnl_multiplier,status,opened_at,closed_at")
     .eq("user_id", state.userId)
     .order("opened_at", { ascending: false })
     .limit(500);
@@ -1251,13 +1242,13 @@ function renderPositions() {
     const market = marketById(position.marketId);
     const currentPrice = market.price;
     const rawPnl = (currentPrice - position.entryPrice) * position.quantity * (position.side === "buy" ? 1 : -1);
-    const pnl = state.showingHistory ? position.pnl : rawPnl - position.entryFee - position.quantity * currentPrice * 0.001;
+    const pnl = state.showingHistory ? position.pnl : rawPnl;
     const quantityPrecision = market.price < 10 ? 4 : 6;
     const row = document.createElement("tr");
 
     const multiplier = Number(position.pnlMultiplier || 1);
 
-    const outcomeLabel = isDemo && position.outcome === "win"
+    const outcomeLabel = position.outcome === "win"
       ? `WIN ×${multiplier}`
       : position.outcome
         ? position.outcome.toUpperCase()
@@ -1346,7 +1337,7 @@ function unrealizedPnl(position) {
   if (!market) return 0;
   const direction = position.side === "buy" ? 1 : -1;
   const gross = (market.price - position.entryPrice) * position.quantity * direction;
-  return gross - position.entryFee - position.quantity * market.price * 0.001;
+  return gross;
 }
 
 function renderTradeResult() {
@@ -1538,13 +1529,13 @@ function availableBalance() {
 
 function maxAffordableAmount() {
   const balance = availableBalance();
-  const value = Math.floor((balance / 1.001) * 100) / 100;
+  const value = Math.floor(balance * 100) / 100;
   return value > 0 ? value : 0;
 }
 
 function friendlyTradeError(message) {
   if (/could not find the function|schema cache|PGRST20[25]/i.test(message)) {
-    return "The real-account trading functions are missing from your database. Run supabase-real-test-trading.sql in the Supabase SQL Editor, then reload this page.";
+    return "The trading functions are outdated. Run step8-trading-without-stop-take.sql for an existing 1:200 setup, or rerun supabase-demo-accounts.sql and supabase-real-test-trading.sql for the standard setup, then reload this page.";
   }
   return message;
 }
@@ -1563,17 +1554,15 @@ async function placeTrade(side) {
 
   const market = activeMarket();
 
-  const entryFee = Math.round(amount * 0.001 * 100) / 100;
-  const requiredMargin = Math.round((amount + entryFee) * 100) / 100;
+
+  const requiredMargin = amount;
   const balance = availableBalance();
 
   if (requiredMargin > balance) {
-    toast(`This position needs ${money(requiredMargin)} including the ${money(entryFee)} fee, but your balance is ${money(balance)}. Lower the amount, press Max, or deposit more.`, true);
+    toast(`This position needs ${money(requiredMargin)}, but your balance is ${money(balance)}. Lower the amount or deposit more.`, true);
     amountInput.focus();
     return;
   }
-
-  const { stopLoss, takeProfit } = getAutomaticTradeLevels(side, market);
 
   const executionStartedAt = Date.now();
   state.isSubmittingTrade = true;
@@ -1585,15 +1574,15 @@ async function placeTrade(side) {
   let notificationIsError = false;
 
   try {
+    const tradeParams = {
+      p_market: market.id,
+      p_side: side,
+      p_amount: amount,
+    };
+
     const { data, error } = await supabaseClient.rpc(
       isDemo ? "demo_open_position" : "real_test_open_position",
-      {
-        p_market: market.id,
-        p_side: side,
-        p_amount: amount,
-        p_stop_loss: stopLoss,
-        p_take_profit: takeProfit,
-      }
+      tradeParams
     );
 
     if (error) throw error;
@@ -2853,7 +2842,7 @@ function initialize() {
     if (button.dataset.amount === "max") {
       const affordable = maxAffordableAmount();
       if (affordable < MIN_POSITION) {
-        toast(`Your balance is ${money(availableBalance())}. A ${money(MIN_POSITION)} position needs ${money(MIN_POSITION * 1.001)} including the fee, so deposit a little more first.`, true);
+        toast(`Your balance is ${money(availableBalance())}. A ${money(MIN_POSITION)} position is the minimum.`, true);
         return;
       }
       amountInput.value = affordable.toFixed(2);

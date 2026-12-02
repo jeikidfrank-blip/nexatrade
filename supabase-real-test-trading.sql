@@ -5,9 +5,9 @@
 -- Safe to re-run: objects use IF NOT EXISTS, CREATE OR REPLACE, or an explicit
 -- drop/recreate where older function defaults need to be removed.
 --
--- It does NOT touch demo_* objects and does NOT integrate any payment
--- provider. It only lets a signed-in user open and close simulated positions
--- against a balance held in real_test_accounts.
+-- It does NOT integrate any payment provider. It enables real-test trades and
+-- aligns the demo trade RPC with the same market-order inputs: market, side,
+-- and amount only. Neither trade path uses stop-loss/take-profit values.
 --
 -- Money model (mirrors the fee rules already shown in the UI):
 --   open  : balance -= amount + entry_fee        (0.1% of amount)
@@ -34,8 +34,8 @@ create table if not exists public.real_test_positions (
   amount       numeric(18, 2)  not null check (amount > 0),
   quantity     numeric(28, 12) not null check (quantity > 0),
   entry_price  numeric(18, 6)  not null,
-  stop_loss    numeric(18, 6)  not null,
-  take_profit  numeric(18, 6)  not null,
+  stop_loss    numeric(18, 6),
+  take_profit  numeric(18, 6),
   entry_fee    numeric(18, 2)  not null default 0,
   exit_price   numeric(18, 6),
   pnl          numeric(18, 2),
@@ -43,6 +43,10 @@ create table if not exists public.real_test_positions (
   opened_at    timestamptz not null default now(),
   closed_at    timestamptz
 );
+
+alter table public.real_test_positions
+  alter column stop_loss drop not null,
+  alter column take_profit drop not null;
 
 create index if not exists real_test_positions_user_idx
   on public.real_test_positions (user_id, opened_at desc);
@@ -246,7 +250,7 @@ end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 6. Settle stop-loss / take-profit hits, scoped to the calling user
+-- 6. Price updates do not automatically close positions.
 -- ----------------------------------------------------------------------------
 create or replace function public.real_test_settle(p_quotes jsonb)
 returns void
@@ -254,50 +258,13 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  r      record;
-  q      numeric;
-  v_exit numeric;
 begin
-  for r in
-    select *
-      from public.real_test_positions
-     where status = 'open'
-       and (auth.uid() is null or user_id = auth.uid())
-     for update
-  loop
-    select (e ->> 'price')::numeric
-      into q
-      from jsonb_array_elements(p_quotes) e
-     where e ->> 'market' = r.market;
-
-    continue when q is null;
-
-    v_exit := null;
-
-    if r.side = 'buy' then
-      if q <= r.stop_loss then
-        v_exit := r.stop_loss;
-      elsif q >= r.take_profit then
-        v_exit := r.take_profit;
-      end if;
-    else
-      if q >= r.stop_loss then
-        v_exit := r.stop_loss;
-      elsif q <= r.take_profit then
-        v_exit := r.take_profit;
-      end if;
-    end if;
-
-    if v_exit is not null then
-      perform public.real_test_apply_close(r.id, v_exit);
-    end if;
-  end loop;
+  return;
 end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 7. Price feed for the test account (settles first, then returns quotes)
+-- 7. Price feed for the test account (returns quotes without auto-closing)
 -- ----------------------------------------------------------------------------
 create or replace function public.real_test_market_prices()
 returns table (market text, price numeric)
@@ -321,15 +288,13 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 8. Open a position
 -- ----------------------------------------------------------------------------
--- Older deployments may have defaults on this RPC's parameters. Drop the
--- exact signature because CREATE OR REPLACE cannot remove those defaults.
+-- Drop legacy signatures so the RPC no longer accepts stop-loss/take-profit.
 drop function if exists public.real_test_open_position(text, text, numeric, numeric, numeric);
+drop function if exists public.real_test_open_position(text, text, numeric);
 create function public.real_test_open_position(
   p_market      text,
   p_side        text,
-  p_amount      numeric,
-  p_stop_loss   numeric,
-  p_take_profit numeric
+  p_amount      numeric
 )
 returns jsonb
 language plpgsql
@@ -367,18 +332,6 @@ begin
     raise exception 'Unknown market: %', p_market;
   end if;
 
-  if p_stop_loss is null or p_take_profit is null then
-    raise exception 'Stop loss and take profit are required.';
-  end if;
-
-  if p_side = 'buy' and not (p_stop_loss < v_price and p_take_profit > v_price) then
-    raise exception 'For a buy, stop loss must be below and take profit above the entry price.';
-  end if;
-
-  if p_side = 'sell' and not (p_stop_loss > v_price and p_take_profit < v_price) then
-    raise exception 'For a sell, stop loss must be above and take profit below the entry price.';
-  end if;
-
   v_qty      := round(p_amount / v_price, 12);
   v_fee      := round(p_amount * 0.001, 2);
   v_required := p_amount + v_fee;
@@ -398,9 +351,9 @@ begin
   end if;
 
   insert into public.real_test_positions
-    (user_id, market, side, amount, quantity, entry_price, stop_loss, take_profit, entry_fee)
+    (user_id, market, side, amount, quantity, entry_price, entry_fee)
   values
-    (v_uid, p_market, p_side, p_amount, v_qty, v_price, p_stop_loss, p_take_profit, v_fee)
+    (v_uid, p_market, p_side, p_amount, v_qty, v_price, v_fee)
   returning id into v_pos_id;
 
   return jsonb_build_object(
@@ -449,11 +402,11 @@ revoke all on function public.real_test_settle(jsonb) from public, anon, authent
 revoke all on function public.real_test_apply_close(uuid, numeric) from public, anon, authenticated;
 
 revoke all on function public.real_test_market_prices() from public, anon;
-revoke all on function public.real_test_open_position(text, text, numeric, numeric, numeric) from public, anon;
+revoke all on function public.real_test_open_position(text, text, numeric) from public, anon;
 revoke all on function public.real_test_close_position(uuid) from public, anon;
 
 grant execute on function public.real_test_market_prices() to authenticated;
-grant execute on function public.real_test_open_position(text, text, numeric, numeric, numeric) to authenticated;
+grant execute on function public.real_test_open_position(text, text, numeric) to authenticated;
 grant execute on function public.real_test_close_position(uuid) to authenticated;
 
 -- ----------------------------------------------------------------------------
@@ -710,18 +663,17 @@ grant execute on function public.demo_deposit(numeric) to authenticated;
 -- ----------------------------------------------------------------------------
 notify pgrst, 'reload schema';
 
--- Demo position floor and wording in KSh. Same logic as yours; the minimum is
--- now KSh 100 instead of $10 and the message says so. Permissions are restored
--- after recreating the function below.
--- Drop the exact signature because older deployments may have parameter
--- defaults that CREATE OR REPLACE cannot remove.
+-- Keep the demo trade RPC aligned with the market-order ticket.
+alter table public.demo_positions
+  alter column stop_loss drop not null,
+  alter column take_profit drop not null;
+
 drop function if exists public.demo_open_position(text, text, numeric, numeric, numeric);
+drop function if exists public.demo_open_position(text, text, numeric);
 create function public.demo_open_position(
   p_market text,
   p_side text,
-  p_amount numeric,
-  p_stop_loss numeric,
-  p_take_profit numeric
+  p_amount numeric
 )
 returns jsonb
 language plpgsql
@@ -751,15 +703,6 @@ begin
     raise exception 'Demo account is not available.';
   end if;
   v_price := public.advance_demo_quote(v_user_id, p_market);
-  if p_stop_loss is null or p_take_profit is null
-    or p_stop_loss::text in ('NaN', 'Infinity', '-Infinity')
-    or p_take_profit::text in ('NaN', 'Infinity', '-Infinity')
-    or p_stop_loss <= 0 or p_take_profit <= 0
-    or (p_side = 'buy' and not (p_stop_loss < v_price and p_take_profit > v_price))
-    or (p_side = 'sell' and not (p_stop_loss > v_price and p_stop_loss <= v_price * 1.99 and p_take_profit < v_price))
-  then
-    raise exception 'Stop loss and take profit must be valid for the current demo entry price.';
-  end if;
   v_fee := round(p_amount * 0.001, 2);
   update public.demo_accounts
   set balance = balance - p_amount - v_fee
@@ -769,10 +712,10 @@ begin
     raise exception 'Insufficient demo funds for this position and fee.';
   end if;
   insert into public.demo_positions (
-    user_id, market, side, amount, quantity, entry_price, stop_loss, take_profit, entry_fee
+    user_id, market, side, amount, quantity, entry_price, entry_fee
   ) values (
     v_user_id, p_market, p_side, p_amount, round(p_amount / v_price, 10),
-    v_price, p_stop_loss, p_take_profit, v_fee
+    v_price, v_fee
   ) returning * into v_position;
   insert into public.demo_transactions (user_id, transaction_type, amount, balance_after, position_id)
   values (v_user_id, 'position_open', p_amount, v_balance, v_position.id);
@@ -780,7 +723,9 @@ begin
 end;
 $$;
 
-revoke all on function public.demo_open_position(text, text, numeric, numeric, numeric)
+revoke all on function public.demo_open_position(text, text, numeric)
   from public, anon, authenticated;
-grant execute on function public.demo_open_position(text, text, numeric, numeric, numeric)
+grant execute on function public.demo_open_position(text, text, numeric)
   to authenticated;
+
+notify pgrst, 'reload schema';

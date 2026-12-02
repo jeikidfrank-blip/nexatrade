@@ -1,20 +1,10 @@
--- STEP 7 — higher leverage, calibrated against the simulated volatility.
+-- STEP 7 — tune quote volatility and 1:200 position sizing.
 --
--- The problem: a stop-out fires when the loss reaches the stake, which happens
--- at a 1/leverage adverse move. At 1:100 that is 1%, while the price was
--- swinging 1-2% per tick, so positions stopped out on almost every tick and the
--- P&L never had room to grow.
---
--- Recalibrated together:
---   leverage 1:200  -> stop-out distance 0.5%
---   volatility ~0.2% per tick (amplitude 0.002) -> a trade survives long enough
---   to move, and P&L per tick is about 40% of the stake.
---
--- Result on a 1,000 KSh stake: roughly 400 KSh per tick of movement, instead of
--- the near-zero it was showing.
---
--- The single knob is c_leverage below. Raising it raises P&L and lowers the
--- stop-out distance in lockstep.
+-- Price updates do not automatically close trades by stop-loss/take-profit.
+
+alter table public.real_test_positions
+  alter column stop_loss drop not null,
+  alter column take_profit drop not null;
 
 create or replace function public.real_test_generate_quotes()
 returns table (market text, price numeric)
@@ -63,12 +53,23 @@ begin
 end;
 $fn$;
 
+create or replace function public.real_test_settle(p_quotes jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+begin
+  return;
+end;
+$fn$;
+
+drop function if exists public.real_test_open_position(text, text, numeric, numeric, numeric);
+drop function if exists public.real_test_open_position(text, text, numeric);
 create or replace function public.real_test_open_position(
   p_market      text,
   p_side        text,
-  p_amount      numeric,
-  p_stop_loss   numeric,
-  p_take_profit numeric
+  p_amount      numeric
 )
 returns jsonb
 language plpgsql
@@ -112,18 +113,6 @@ begin
     raise exception 'Unknown market: %', p_market;
   end if;
 
-  if p_stop_loss is null or p_take_profit is null then
-    raise exception 'Stop loss and take profit are required.';
-  end if;
-
-  if p_side = 'buy' and not (p_stop_loss < v_price and p_take_profit > v_price) then
-    raise exception 'For a buy, stop loss must be below and take profit above the entry price.';
-  end if;
-
-  if p_side = 'sell' and not (p_stop_loss > v_price and p_take_profit < v_price) then
-    raise exception 'For a sell, stop loss must be above and take profit below the entry price.';
-  end if;
-
   v_qty      := round(p_amount * c_leverage / v_price, 12);
   v_fee      := round(p_amount * 0.001, 2);
   v_required := p_amount + v_fee;
@@ -143,9 +132,9 @@ begin
   end if;
 
   insert into public.real_test_positions
-    (user_id, market, side, amount, quantity, entry_price, stop_loss, take_profit, entry_fee)
+    (user_id, market, side, amount, quantity, entry_price, entry_fee)
   values
-    (v_uid, p_market, p_side, p_amount, v_qty, v_price, p_stop_loss, p_take_profit, v_fee)
+    (v_uid, p_market, p_side, p_amount, v_qty, v_price, v_fee)
   returning id into v_pos_id;
 
   return jsonb_build_object(
@@ -157,8 +146,8 @@ $fn$;
 
 revoke all on function public.real_test_generate_quotes() from public, anon, authenticated;
 revoke all on function public.real_test_quotes() from public, anon, authenticated;
-revoke all on function public.real_test_open_position(text, text, numeric, numeric, numeric) from public, anon;
+revoke all on function public.real_test_open_position(text, text, numeric) from public, anon;
 
-grant execute on function public.real_test_open_position(text, text, numeric, numeric, numeric) to authenticated;
+grant execute on function public.real_test_open_position(text, text, numeric) to authenticated;
 
 notify pgrst, 'reload schema';

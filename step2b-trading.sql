@@ -1,6 +1,10 @@
 -- STEP 2b — the trading functions.
 -- Run ONLY after step2a-quotes.sql says Success (2b calls those functions).
 
+alter table public.real_test_positions
+  alter column stop_loss drop not null,
+  alter column take_profit drop not null;
+
 create or replace function public.real_test_apply_close(
   p_position_id uuid,
   p_exit_price   numeric
@@ -61,45 +65,8 @@ language plpgsql
 security definer
 set search_path = public
 as $fn$
-declare
-  r      record;
-  q      numeric;
-  v_exit numeric;
 begin
-  for r in
-    select *
-      from public.real_test_positions
-     where status = 'open'
-       and (auth.uid() is null or user_id = auth.uid())
-     for update
-  loop
-    select (e ->> 'price')::numeric
-      into q
-      from jsonb_array_elements(p_quotes) e
-     where e ->> 'market' = r.market;
-
-    continue when q is null;
-
-    v_exit := null;
-
-    if r.side = 'buy' then
-      if q <= r.stop_loss then
-        v_exit := r.stop_loss;
-      elsif q >= r.take_profit then
-        v_exit := r.take_profit;
-      end if;
-    else
-      if q >= r.stop_loss then
-        v_exit := r.stop_loss;
-      elsif q <= r.take_profit then
-        v_exit := r.take_profit;
-      end if;
-    end if;
-
-    if v_exit is not null then
-      perform public.real_test_apply_close(r.id, v_exit);
-    end if;
-  end loop;
+  return;
 end;
 $fn$;
 
@@ -124,12 +91,11 @@ $fn$;
 
 -- Older deployments may have defaults on this RPC's parameters.
 drop function if exists public.real_test_open_position(text, text, numeric, numeric, numeric);
+drop function if exists public.real_test_open_position(text, text, numeric);
 create function public.real_test_open_position(
   p_market      text,
   p_side        text,
-  p_amount      numeric,
-  p_stop_loss   numeric,
-  p_take_profit numeric
+  p_amount      numeric
 )
 returns jsonb
 language plpgsql
@@ -167,18 +133,6 @@ begin
     raise exception 'Unknown market: %', p_market;
   end if;
 
-  if p_stop_loss is null or p_take_profit is null then
-    raise exception 'Stop loss and take profit are required.';
-  end if;
-
-  if p_side = 'buy' and not (p_stop_loss < v_price and p_take_profit > v_price) then
-    raise exception 'For a buy, stop loss must be below and take profit above the entry price.';
-  end if;
-
-  if p_side = 'sell' and not (p_stop_loss > v_price and p_take_profit < v_price) then
-    raise exception 'For a sell, stop loss must be above and take profit below the entry price.';
-  end if;
-
   v_qty      := round(p_amount / v_price, 12);
   v_fee      := round(p_amount * 0.001, 2);
   v_required := p_amount + v_fee;
@@ -198,9 +152,9 @@ begin
   end if;
 
   insert into public.real_test_positions
-    (user_id, market, side, amount, quantity, entry_price, stop_loss, take_profit, entry_fee)
+    (user_id, market, side, amount, quantity, entry_price, entry_fee)
   values
-    (v_uid, p_market, p_side, p_amount, v_qty, v_price, p_stop_loss, p_take_profit, v_fee)
+    (v_uid, p_market, p_side, p_amount, v_qty, v_price, v_fee)
   returning id into v_pos_id;
 
   return jsonb_build_object(
@@ -240,11 +194,11 @@ revoke all on function public.real_test_settle(jsonb) from public, anon, authent
 revoke all on function public.real_test_apply_close(uuid, numeric) from public, anon, authenticated;
 
 revoke all on function public.real_test_market_prices() from public, anon;
-revoke all on function public.real_test_open_position(text, text, numeric, numeric, numeric) from public, anon;
+revoke all on function public.real_test_open_position(text, text, numeric) from public, anon;
 revoke all on function public.real_test_close_position(uuid) from public, anon;
 
 grant execute on function public.real_test_market_prices() to authenticated;
-grant execute on function public.real_test_open_position(text, text, numeric, numeric, numeric) to authenticated;
+grant execute on function public.real_test_open_position(text, text, numeric) to authenticated;
 grant execute on function public.real_test_close_position(uuid) to authenticated;
 
 notify pgrst, 'reload schema';

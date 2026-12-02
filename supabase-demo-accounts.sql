@@ -48,8 +48,8 @@ create table if not exists public.demo_positions (
   amount numeric(14, 2) not null check (amount >= 10),
   quantity numeric(24, 10) not null check (quantity > 0),
   entry_price numeric(18, 8) not null check (entry_price > 0),
-  stop_loss numeric(18, 8) not null check (stop_loss > 0),
-  take_profit numeric(18, 8) not null check (take_profit > 0),
+  stop_loss numeric(18, 8) check (stop_loss > 0),
+  take_profit numeric(18, 8) check (take_profit > 0),
   entry_fee numeric(14, 2) not null check (entry_fee >= 0),
   exit_price numeric(18, 8),
   pnl numeric(14, 2),pnl_multiplier numeric(4, 2) not null default 1.00,
@@ -57,6 +57,10 @@ create table if not exists public.demo_positions (
   opened_at timestamptz not null default now(),
   closed_at timestamptz
 );
+
+alter table public.demo_positions
+  alter column stop_loss drop not null,
+  alter column take_profit drop not null;
 
 alter table public.demo_positions
   drop constraint if exists demo_positions_market_check;
@@ -188,18 +192,8 @@ begin
 
   v_exit_price := p_market_price;
   if v_position.side = 'buy' then
-    if p_market_price <= v_position.stop_loss then
-      v_exit_price := v_position.stop_loss;
-    elsif p_market_price >= v_position.take_profit then
-      v_exit_price := v_position.take_profit;
-    end if;
     v_gross_pnl := round(v_position.quantity * (v_exit_price - v_position.entry_price), 2);
   else
-    if p_market_price >= v_position.stop_loss then
-      v_exit_price := v_position.stop_loss;
-    elsif p_market_price <= v_position.take_profit then
-      v_exit_price := v_position.take_profit;
-    end if;
     v_gross_pnl := round(v_position.quantity * (v_position.entry_price - v_exit_price), 2);
   end if;
   v_close_fee := round(v_position.quantity * v_exit_price * 0.001, 2);
@@ -232,30 +226,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_quote record;
-  v_position_id uuid;
 begin
   if auth.uid() is null then
     raise exception 'Authentication required.';
   end if;
-  for v_quote in
-    update public.demo_market_prices as quotes
-    set price = greatest(round(quotes.price * (1 + (random() - 0.5) * 0.0008)::numeric, 8), 0.00000001),
-        updated_at = now()
-    where quotes.user_id = auth.uid()
-    returning quotes.market, quotes.price
-  loop
-    for v_position_id in
-      select id
-      from public.demo_positions as positions
-      where positions.user_id = auth.uid() and positions.market = v_quote.market and positions.status = 'open'
-        and ((positions.side = 'buy' and (v_quote.price <= positions.stop_loss or v_quote.price >= positions.take_profit))
-          or (positions.side = 'sell' and (v_quote.price >= positions.stop_loss or v_quote.price <= positions.take_profit)))
-    loop
-      perform public.settle_demo_position(v_position_id, v_quote.price);
-    end loop;
-  end loop;
+
+  update public.demo_market_prices as quotes
+  set price = greatest(round(quotes.price * (1 + (random() - 0.5) * 0.0008)::numeric, 8), 0.00000001),
+      updated_at = now()
+  where quotes.user_id = auth.uid();
+
   return query
   select quotes.market, quotes.price
   from public.demo_market_prices as quotes
@@ -296,15 +276,13 @@ begin
 end;
 $$;
 
--- Older deployments may have defaults on this RPC's parameters. Drop the
--- exact signature before recreating it so reruns can update that signature.
+-- Drop legacy signatures so the RPC no longer accepts stop-loss/take-profit.
 drop function if exists public.demo_open_position(text, text, numeric, numeric, numeric);
+drop function if exists public.demo_open_position(text, text, numeric);
 create function public.demo_open_position(
   p_market text,
   p_side text,
-  p_amount numeric,
-  p_stop_loss numeric,
-  p_take_profit numeric
+  p_amount numeric
 )
 returns jsonb
 language plpgsql
@@ -334,15 +312,6 @@ begin
     raise exception 'Demo account is not available.';
   end if;
   v_price := public.advance_demo_quote(v_user_id, p_market);
-  if p_stop_loss is null or p_take_profit is null
-    or p_stop_loss::text in ('NaN', 'Infinity', '-Infinity')
-    or p_take_profit::text in ('NaN', 'Infinity', '-Infinity')
-    or p_stop_loss <= 0 or p_take_profit <= 0
-    or (p_side = 'buy' and not (p_stop_loss < v_price and p_take_profit > v_price))
-    or (p_side = 'sell' and not (p_stop_loss > v_price and p_stop_loss <= v_price * 1.99 and p_take_profit < v_price))
-  then
-    raise exception 'Stop loss and take profit must be valid for the current demo entry price.';
-  end if;
   v_fee := round(p_amount * 0.001, 2);
   update public.demo_accounts
   set balance = balance - p_amount - v_fee
@@ -352,10 +321,10 @@ begin
     raise exception 'Insufficient demo funds for this position and fee.';
   end if;
   insert into public.demo_positions (
-    user_id, market, side, amount, quantity, entry_price, stop_loss, take_profit, entry_fee
+    user_id, market, side, amount, quantity, entry_price, entry_fee
   ) values (
     v_user_id, p_market, p_side, p_amount, round(p_amount / v_price, 10),
-    v_price, p_stop_loss, p_take_profit, v_fee
+    v_price, v_fee
   ) returning * into v_position;
   insert into public.demo_transactions (user_id, transaction_type, amount, balance_after, position_id)
   values (v_user_id, 'position_open', p_amount, v_balance, v_position.id);
@@ -396,9 +365,11 @@ $$;
 
 revoke all on function public.get_demo_market_prices() from public, anon, authenticated;
 revoke all on function public.demo_deposit(numeric) from public, anon, authenticated;
-revoke all on function public.demo_open_position(text, text, numeric, numeric, numeric) from public, anon, authenticated;
+revoke all on function public.demo_open_position(text, text, numeric) from public, anon, authenticated;
 revoke all on function public.demo_close_position(uuid) from public, anon, authenticated;
 grant execute on function public.get_demo_market_prices() to authenticated;
 grant execute on function public.demo_deposit(numeric) to authenticated;
-grant execute on function public.demo_open_position(text, text, numeric, numeric, numeric) to authenticated;
+grant execute on function public.demo_open_position(text, text, numeric) to authenticated;
 grant execute on function public.demo_close_position(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
