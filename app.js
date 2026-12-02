@@ -1953,7 +1953,7 @@ function openFundsModal(preferredAction) {
   const withdrawalPhone = $("#funds-withdrawal-phone");
   if (withdrawalPhone) {
     const normalized = normalizeMsisdn(state.userPhone || "");
-    withdrawalPhone.value = normalized || (state.userPhone || "");
+    setPhoneInputValue(withdrawalPhone, normalized || state.userPhone || "");
   }
 
   $("#confirm-funds").hidden = false;
@@ -2071,7 +2071,7 @@ async function submitInternalTransfer(event) {
     return;
   }
 
-  const recipientIdentifier = $("#transfer-recipient-identifier").value.trim();
+  const recipientIdentifier = getPhoneInputValue($("#transfer-recipient-identifier"));
   const amount = Number($("#transfer-amount").value);
   const recipientInput = $("#transfer-recipient-identifier");
   const amountInput = $("#transfer-amount");
@@ -2125,7 +2125,7 @@ async function submitInternalTransfer(event) {
     const updatedBalance = Number(data?.balance);
     if (Number.isFinite(updatedBalance) && updatedBalance >= 0) state.realTestBalance = updatedBalance;
     $("#internal-transfer-balance").textContent = money(state.realTestBalance);
-    recipientInput.value = "";
+    setPhoneInputValue(recipientInput, "");
     amountInput.value = "";
     toast(`Transfer of ${money(amount)} sent to phone ending ${transferRecipientLabel(recipientIdentifier)}.`);
 
@@ -2199,10 +2199,7 @@ async function saveProfile(event) {
   const phoneInput = $("#profile-phone");
   const fullName = nameInput ? nameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim().toLowerCase() : "";
-  const phone = phoneInput ? phoneInput.value.trim() : "";
-  const phoneValue = phone === maskPhoneNumber(state.userPhone)
-    ? state.userPhone
-    : phone;
+  const phoneValue = getPhoneInputValue(phoneInput);
   const normalizedPhone = phoneValue ? normalizeMsisdn(phoneValue) : "";
   if (!fullName) {
     setProfileMessage("Enter your name.", "error");
@@ -2212,7 +2209,7 @@ async function saveProfile(event) {
     setProfileMessage("Enter a valid email address.", "error");
     return;
   }
-  if (phone && !/^0\d{9}$/.test(normalizedPhone)) {
+  if (phoneValue && !/^0\d{9}$/.test(normalizedPhone)) {
     setProfileMessage("Enter a valid phone number (e.g. 0712345678) or leave it blank.", "error");
     return;
   }
@@ -2228,9 +2225,9 @@ async function saveProfile(event) {
     if (error) throw error;
 
     state.userName = fullName;
-    state.userPhone = normalizedPhone || phone;
+    state.userPhone = normalizedPhone || phoneValue;
     if (emailInput) emailInput.value = email;
-    if (phoneInput) phoneInput.value = maskPhoneNumber(state.userPhone);
+    if (phoneInput) setPhoneInputValue(phoneInput, state.userPhone);
     const avatar = $("#profile-avatar");
     if (avatar) avatar.textContent = fullName.charAt(0).toUpperCase();
 
@@ -2272,8 +2269,40 @@ function normalizeMsisdn(value) {
 }
 function maskPhoneNumber(value) {
   const digits = String(value || "").replace(/\D/g, "");
-  if (digits.length < 8) return value || "";
+  if (digits.length < 7) return value || "";
   return digits.slice(0, 4) + "****" + digits.slice(-2);
+}
+
+function getPhoneInputValue(input) {
+  if (!input) return "";
+  return input.dataset.fullPhoneValue !== undefined
+    ? input.dataset.fullPhoneValue
+    : input.value.trim();
+}
+
+function setPhoneInputValue(input, value) {
+  if (!input) return;
+  const fullValue = String(value || "").trim();
+  input.dataset.fullPhoneValue = fullValue;
+  input.value = maskPhoneNumber(fullValue);
+}
+
+function initializePhonePrivacy() {
+  $$('input[type="tel"]').forEach((input) => {
+    input.dataset.fullPhoneValue = input.value.trim();
+    input.value = maskPhoneNumber(input.dataset.fullPhoneValue);
+
+    input.addEventListener("focus", () => {
+      input.value = input.dataset.fullPhoneValue || "";
+    });
+    input.addEventListener("input", () => {
+      input.dataset.fullPhoneValue = input.value;
+    });
+    input.addEventListener("blur", () => {
+      input.dataset.fullPhoneValue = input.value.trim();
+      input.value = maskPhoneNumber(input.dataset.fullPhoneValue);
+    });
+  });
 }
 
 function formatMegapayStatus(raw) {
@@ -2454,7 +2483,7 @@ async function submitExternalDeposit(amount, providerId) {
     throw new Error("Payment integration is not available. Reload the page and try again.");
   }
 
-  const rawMsisdn = $("#funds-msisdn") ? $("#funds-msisdn").value : "";
+  const rawMsisdn = getPhoneInputValue($("#funds-msisdn"));
   const msisdn = normalizeMsisdn(rawMsisdn);
   if (!/^0\d{9}$/.test(msisdn)) {
     throw new Error("Enter a valid M-Pesa phone number (e.g. 0712345678).");
@@ -2550,12 +2579,12 @@ async function submitDemoFunds() {
 
   let withdrawalPhone = "";
   if (!isDemo && action === "withdrawal") {
-    withdrawalPhone = normalizeMsisdn($("#funds-withdrawal-phone") ? $("#funds-withdrawal-phone").value : state.userPhone);
+    withdrawalPhone = normalizeMsisdn(getPhoneInputValue($("#funds-withdrawal-phone")) || state.userPhone);
     if (!/^0\d{9}$/.test(withdrawalPhone)) {
       toast("Enter a valid phone number for withdrawal (e.g. 0712345678).", true);
       return;
     }
-    if (!window.confirm(`Confirm withdrawal of ${money(amount)} to ${withdrawalPhone}?`)) {
+    if (!window.confirm(`Confirm withdrawal of ${money(amount)} to ${maskPhoneNumber(withdrawalPhone)}?`)) {
       return;
     }
   }
@@ -2570,7 +2599,7 @@ async function submitDemoFunds() {
     if (!isDemo && action === "withdrawal" && withdrawalPhone) {
       state.userPhone = withdrawalPhone;
       const profilePhoneInput = $("#profile-phone");
-      if (profilePhoneInput) profilePhoneInput.value = maskPhoneNumber(withdrawalPhone);
+      if (profilePhoneInput) setPhoneInputValue(profilePhoneInput, withdrawalPhone);
       try {
         if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.updateUser === "function") {
           await supabaseClient.auth.updateUser({ data: { phone: withdrawalPhone } });
@@ -3177,7 +3206,7 @@ function resetUserDemoState() {
   state.tradeDisplay = null;
   const transferRecipientInput = $("#transfer-recipient-identifier");
   if (transferRecipientInput) {
-    transferRecipientInput.value = "";
+    setPhoneInputValue(transferRecipientInput, "");
     transferRecipientInput.disabled = false;
   }
   const transferAmountInput = $("#transfer-amount");
@@ -3247,21 +3276,7 @@ async function enterDashboard(user) {
   const profilePhone = $("#profile-phone");
   if (profileName) profileName.value = name;
   if (profileEmail) profileEmail.value = email;
-  if (profilePhone) {
-    profilePhone.value = maskPhoneNumber(state.userPhone);
-
-    profilePhone.onfocus = () => {
-      if (profilePhone.value === maskPhoneNumber(state.userPhone)) {
-        profilePhone.value = state.userPhone;
-      }
-    };
-
-    profilePhone.onblur = () => {
-      if (normalizeMsisdn(profilePhone.value) === normalizeMsisdn(state.userPhone)) {
-        profilePhone.value = maskPhoneNumber(state.userPhone);
-      }
-    };
-  }
+  if (profilePhone) setPhoneInputValue(profilePhone, state.userPhone);
   const avatar = $("#profile-avatar");
   if (avatar) avatar.textContent = name.charAt(0).toUpperCase();
   setProfileMessage("");
@@ -3294,7 +3309,7 @@ async function submitAuth(event) {
 
   const mode = $("#auth-form").dataset.mode || "signin";
   const name = $("#auth-name").value.trim();
-  const phone = $("#auth-phone").value.trim();
+  const phone = getPhoneInputValue($("#auth-phone"));
   const email = $("#auth-email").value.trim().toLowerCase();
   const password = $("#auth-password").value;
   if (!$("#auth-email").checkValidity()) {
@@ -3659,6 +3674,7 @@ async function initializeAuth() {
   try {
     initTheme();
     initializeOtpModal();
+    initializePhonePrivacy();
     const authForm = $("#auth-form");
 
     if (authForm) {
