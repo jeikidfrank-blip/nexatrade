@@ -213,6 +213,19 @@
               </label>
               <p class="profile-message" id="profile-message" hidden></p>
             </form>
+          </div>
+        </div>
+
+        <div class="sidebar-label watchlist-label">
+          <button type="button" class="watchlist-toggle" id="watchlist-toggle"
+            aria-controls="watchlist" aria-expanded="true">
+            <span>WATCHLIST</span>
+            <span class="watchlist-toggle-icon" aria-hidden="true">⌄</span>
+          </button>
+          <button class="icon-button add-watch" id="add-watch"
+            aria-label="Add the current market to watchlist">+</button>
+        </div>
+        <div class="watchlist" id="watchlist"></div>
 
               <button class="nav-link" id="enable-phone-notifications" type="button">
                 Enable Phone Notifications
@@ -224,23 +237,17 @@
               <button class="nav-link" id="sign-out" type="button">
                 Sign out
               </button>
+      </nav>
 
-              <div class="sidebar-label watchlist-label">
-                <span>WATCHLIST</span>
-                <button class="icon-button add-watch" id="add-watch"
-                  aria-label="Add the current market to watchlist">+</button>
-              </div>
-              <div class="watchlist" id="watchlist"></div>
-
-              <div class="sidebar-bottom">
-                <div class="demo-card">
-                  <span class="demo-pulse"></span>
-                  <div>
-                    <span>Market data</span>
-                  </div>
-                </div>
-                <button class="nav-link help-link" id="help-button"><span class="nav-icon">?</span>Help centre</button>
-              </div>
+      <div class="sidebar-bottom">
+        <div class="demo-card">
+          <span class="demo-pulse"></span>
+          <div>
+            <span>Market data</span>
+          </div>
+        </div>
+        <button class="nav-link help-link" id="help-button"><span class="nav-icon">?</span>Help centre</button>
+      </div>
     </aside>
 
     <main class="main-content">
@@ -313,6 +320,8 @@
                       <strong id="chart-market-name">Gold</strong>
                       <select class="market-select im-market-select" id="market-select" aria-label="Select market">
                         <option value="XAU">XAUUSD</option>
+                        <option value="EURUSD">EURUSD</option>
+                        <option value="BTCUSD">BTCUSD</option>
                       </select>
                     </div>
                     <div class="im-price-row">

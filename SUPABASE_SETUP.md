@@ -17,6 +17,8 @@ The scripts create the tables, row-level security policies, signup triggers, and
 
 If an existing deployment reports that `public.demo_set_balance(p_balance)` is missing from the schema cache, run `supabase-demo-balance-reset.sql` in the SQL Editor, then reload the site. This restores the authenticated, per-user demo balance RPC and asks PostgREST to refresh its schema cache.
 
+To add EURUSD and BTCUSD to an existing deployment, rerun `supabase-demo-accounts.sql` followed by `supabase-real-test-trading.sql` in the SQL Editor. These scripts extend the supported markets, seed the new simulated quotes for existing and new accounts, and update the trade RPCs.
+
 ## Enable withdrawal phone notifications
 
 Web Push needs a VAPID key pair, one Edge Function, and a database webhook. Keep the VAPID private key and webhook secret out of browser code and Git.

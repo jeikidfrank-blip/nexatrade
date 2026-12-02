@@ -1,11 +1,14 @@
 -- STEP 4 — remove the leftover USD wording from the demo functions.
 --
--- Two replacements, both faithful copies of your originals. The ONLY changes:
+-- Two replacements, both faithful copies of your originals. Changes:
 --   demo_open_position : floor 10 -> 100, message "$10"  -> "KSh 100"
 --   demo_deposit      : message "$100" -> "KSh 100"
--- Logic, validation and side effects are untouched.
+-- Function logic, validation and side effects are otherwise unchanged.
 
-create or replace function public.demo_open_position(
+-- Older deployments may have defaults on this RPC's parameters. Drop and
+-- recreate the exact signature so this step can be rerun safely.
+drop function if exists public.demo_open_position(text, text, numeric, numeric, numeric);
+create function public.demo_open_position(
   p_market text,
   p_side text,
   p_amount numeric,
@@ -28,7 +31,7 @@ begin
     raise exception 'Authentication required.';
   end if;
   if p_market is null or p_side is null
-    or p_market not in ('XAU', 'EUR', 'GBP') or p_side not in ('buy', 'sell') then
+    or p_market not in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD') or p_side not in ('buy', 'sell') then
     raise exception 'Unsupported market or trade side.';
   end if;
   if p_amount is null or p_amount::text in ('NaN', 'Infinity', '-Infinity')
@@ -68,6 +71,11 @@ begin
   return jsonb_build_object('position', to_jsonb(v_position), 'balance_after', v_balance);
 end;
 $fn$;
+
+revoke all on function public.demo_open_position(text, text, numeric, numeric, numeric)
+  from public, anon, authenticated;
+grant execute on function public.demo_open_position(text, text, numeric, numeric, numeric)
+  to authenticated;
 
 create or replace function public.demo_deposit(p_amount numeric)
 returns jsonb

@@ -1,8 +1,15 @@
 "use strict";
 
-// Demo market data (XAUUSD only).
+// Demo market data. Quotes are simulated by the existing market feed.
 const markets = [
-  { id: "XAU", name: "Gold", symbol: "XAUUSD", price: 4726.40, change: 0.18, dayOpen: 4717.91, dayHigh: 4742.85, dayLow: 4709.30, icon: "Au", iconClass: "xau", color: "#e7c96f", volatility: 0.0007 },
+  { id: "XAU", name: "Gold", symbol: "XAUUSD", price: 4726.40, change: 0.18, dayOpen: 4717.91, dayHigh: 4742.85, dayLow: 4709.30, icon: "Au", iconClass: "xau", color: "#e7c96f", volatility: 0.0007, volumeUnit: "oz" },
+  { id: "EURUSD", name: "Euro / US Dollar", symbol: "EURUSD", price: 1.0853, change: -0.12, icon: "€", iconClass: "eur", color: "#78aefe", volatility: 0.00035, volumeUnit: "EUR", dayVolume: 2300000, pricePrecision: 5 },
+  { id: "BTCUSD", name: "Bitcoin / US Dollar", symbol: "BTCUSD", price: 96500, change: 0.42, icon: "₿", iconClass: "btc", color: "#f7a94b", volatility: 0.0015, volumeUnit: "BTC", dayVolume: 1850 },
+];
+
+const legacyMarkets = [
+  { id: "EUR", name: "Euro (legacy)", symbol: "EUR/KES", price: 151.346, change: 0, icon: "€", iconClass: "eur", color: "#78aefe", volatility: 0.0005, volumeUnit: "EUR" },
+  { id: "GBP", name: "Pound (legacy)", symbol: "GBP/KES", price: 173.81, change: 0, icon: "£", iconClass: "gbp", color: "#c1a8ff", volatility: 0.00055, volumeUnit: "GBP" },
 ];
 
 const state = {
@@ -19,7 +26,7 @@ const state = {
   positions: [],
   history: [],
   demoDeposits: [],
-  watchlist: ["XAU"],
+  watchlist: ["XAU", "EURUSD", "BTCUSD"],
   showingHistory: false,
   candles: [],
   visibleCandles: 72,
@@ -51,7 +58,7 @@ markets.forEach((market) => {
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
-const marketById = (id) => markets.find((market) => market.id === id);
+const marketById = (id) => markets.find((market) => market.id === id) || legacyMarkets.find((market) => market.id === id);
 const activeMarket = () => marketById(state.activeMarket);
 const amountInput = $("#trade-amount");
 const compactCurrency = new Intl.NumberFormat("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -131,7 +138,9 @@ if (!window.supabase) {
 }
 
 function formatExactPrice(market, value) {
-  const digits = Math.abs(value) < 10 ? 4 : 2;
+  const digits = market && Number.isInteger(market.pricePrecision)
+    ? market.pricePrecision
+    : Math.abs(value) < 10 ? 4 : 2;
   return `$${new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -140,6 +149,16 @@ function formatExactPrice(market, value) {
 
 function formatChange(value) {
   return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(2)}%`;
+}
+
+function formatMarketVolume(market) {
+  const volume = Number(market.dayVolume || 0);
+  const formatted = volume >= 1000000
+    ? `${(volume / 1000000).toFixed(1)}M`
+    : volume >= 1000
+      ? `${(volume / 1000).toFixed(1)}K`
+      : `${Math.round(volume)}`;
+  return `${formatted} ${market.volumeUnit || "units"}`;
 }
 
 function money(value) {
@@ -187,13 +206,15 @@ function getChartReferencePrice(market) {
     if (Number.isFinite(n) && n > 0) candidates.push(n);
   };
 
-  (state.candles || []).slice(-40).forEach((candle) => {
-    if (!candle) return;
-    pushValue(candle.open);
-    pushValue(candle.high);
-    pushValue(candle.low);
-    pushValue(candle.close);
-  });
+  if (market && market.id === state.activeMarket) {
+    (state.candles || []).slice(-40).forEach((candle) => {
+      if (!candle) return;
+      pushValue(candle.open);
+      pushValue(candle.high);
+      pushValue(candle.low);
+      pushValue(candle.close);
+    });
+  }
 
   if (candidates.length) {
     const sorted = [...candidates].sort((a, b) => a - b);
@@ -899,9 +920,7 @@ function tickLiveChart() {
   if (chartHigh) chartHigh.textContent = formatExactPrice(market, Math.max(Number(market.dayHigh) || displayPrice, displayPrice));
   if (chartLow) chartLow.textContent = formatExactPrice(market, Math.min(Number(market.dayLow) || displayPrice, displayPrice));
   if (chartVolume) {
-    const vol = market.dayVolume || 0;
-    const label = vol >= 1000 ? `${(vol / 1000).toFixed(1)}K oz` : `${Math.round(vol)} oz`;
-    chartVolume.textContent = label;
+    chartVolume.textContent = formatMarketVolume(market);
   }
   if (orderPrice) orderPrice.textContent = formatExactPrice(market, market.price);
   updateOrderEstimate();
@@ -953,8 +972,7 @@ function renderChart() {
   if (chartHigh) chartHigh.textContent = formatExactPrice(market, Math.max(Number(market.dayHigh) || displayPrice, displayPrice));
   if (chartLow) chartLow.textContent = formatExactPrice(market, Math.min(Number(market.dayLow) || displayPrice, displayPrice));
   if (chartVolume) {
-    const vol = Number(market.dayVolume || 128400);
-    chartVolume.textContent = vol >= 1000 ? `${(vol / 1000).toFixed(1)}K oz` : `${Math.round(vol)} oz`;
+    chartVolume.textContent = formatMarketVolume(market);
   }
   if (intervalLabel) intervalLabel.textContent = "15s";
   if (feedStatus) {
@@ -1476,13 +1494,30 @@ function setSentiment() {
 
 function selectMarket(id) {
   if (!marketById(id)) return;
+  const chartViewport = {
+    visibleCandles: state.visibleCandles,
+    candleOffset: state.candleOffset,
+    priceZoom: state.priceZoom,
+    priceOffset: state.priceOffset,
+  };
   state.activeMarket = id;
   generateCandles(activeMarket());
+  state.visibleCandles = Math.max(12, Math.min(
+    state.candles.length,
+    Math.round(chartViewport.visibleCandles || 48),
+  ));
+  state.candleOffset = Math.max(0, Math.min(
+    state.candles.length - state.visibleCandles,
+    Math.round(chartViewport.candleOffset || 0),
+  ));
+  state.priceZoom = chartViewport.priceZoom || 1;
+  state.priceOffset = chartViewport.priceOffset || 0;
   resetAiScanSignal();
   renderWatchlist();
   renderChart();
   renderPositions();
   renderTradeResult();
+  setNavigationMenuOpen(false);
 }
 
 function toast(message, isError = false) {
@@ -2776,6 +2811,12 @@ function initialize() {
   $("#sell-trade").addEventListener("click", () => placeTrade("sell"));
   $("#favorite-button").addEventListener("click", () => toggleWatch(activeMarket().id));
   $("#market-select").addEventListener("change", (event) => selectMarket(event.target.value));
+  $("#watchlist-toggle").addEventListener("click", () => {
+    const watchlist = $("#watchlist");
+    const open = watchlist.hidden;
+    watchlist.hidden = !open;
+    $("#watchlist-toggle").setAttribute("aria-expanded", String(open));
+  });
   $("#add-watch").addEventListener("click", () => toggleWatch(activeMarket().id));
   $("#view-all-positions").addEventListener("click", () => {
     state.showingHistory = !state.showingHistory;
@@ -2873,10 +2914,10 @@ function initialize() {
     window.location.href = "messages.html";
   });
   document.addEventListener("click", (event) => {
-    if (!notificationsMenu || notificationsMenu.hidden) return;
-    const wrap = notificationsButton ? notificationsButton.closest(".notification-wrap") : null;
-    if (wrap && wrap.contains(event.target)) return;
-    toggleNotificationsMenu(false);
+    if (notificationsMenu && !notificationsMenu.hidden) {
+      const wrap = notificationsButton ? notificationsButton.closest(".notification-wrap") : null;
+      if (!wrap || !wrap.contains(event.target)) toggleNotificationsMenu(false);
+    }
   });
 
   $("#help-button").addEventListener("click", () => toast("Demo trades use demo prices and do not reach an exchange."));
@@ -3185,7 +3226,7 @@ function resetUserDemoState() {
   state.positions = [];
   state.history = [];
   state.demoDeposits = [];
-  state.watchlist = ["XAU"];
+  state.watchlist = ["XAU", "EURUSD", "BTCUSD"];
   state.showingHistory = false;
   state.activeMarket = "XAU";
   state.timeframe = "30sec";

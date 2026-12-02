@@ -21,7 +21,9 @@ begin
   insert into public.demo_market_prices (user_id, market, price) values
     (new.id, 'XAU', 527189.00000000),
     (new.id, 'EUR', 151.34600000),
-    (new.id, 'GBP', 173.81000000)
+    (new.id, 'GBP', 173.81000000),
+    (new.id, 'EURUSD', 1.08530000),
+    (new.id, 'BTCUSD', 96500.00000000)
   on conflict (user_id, market) do nothing;
 
   return new;

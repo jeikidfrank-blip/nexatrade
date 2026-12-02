@@ -2,7 +2,8 @@
 -- NexaTrade — enable trading on the "real test" account
 -- ----------------------------------------------------------------------------
 -- Run this ONCE in the Supabase SQL Editor, after your existing demo SQL.
--- Safe to re-run: every object uses IF NOT EXISTS or CREATE OR REPLACE.
+-- Safe to re-run: objects use IF NOT EXISTS, CREATE OR REPLACE, or an explicit
+-- drop/recreate where older function defaults need to be removed.
 --
 -- It does NOT touch demo_* objects and does NOT integrate any payment
 -- provider. It only lets a signed-in user open and close simulated positions
@@ -124,7 +125,9 @@ as $$
     select * from (values
       ('XAU', 527189.00::numeric, 0.00090::numeric, 1.1::numeric),
       ('EUR',    151.346::numeric, 0.00050::numeric, 2.7::numeric),
-      ('GBP',    173.810::numeric, 0.00055::numeric, 4.4::numeric)
+      ('GBP',    173.810::numeric, 0.00055::numeric, 4.4::numeric),
+      ('EURUSD',   1.0853::numeric, 0.00050::numeric, 5.2::numeric),
+      ('BTCUSD', 96500.00::numeric, 0.00250::numeric, 6.1::numeric)
     ) as t (market, base_price, amplitude, phase)
   ),
   tick as (
@@ -318,7 +321,10 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 8. Open a position
 -- ----------------------------------------------------------------------------
-create or replace function public.real_test_open_position(
+-- Older deployments may have defaults on this RPC's parameters. Drop the
+-- exact signature because CREATE OR REPLACE cannot remove those defaults.
+drop function if exists public.real_test_open_position(text, text, numeric, numeric, numeric);
+create function public.real_test_open_position(
   p_market      text,
   p_side        text,
   p_amount      numeric,
@@ -479,7 +485,7 @@ create trigger real_test_account_after_signup
   for each row execute function public.real_test_create_account_for_new_user();
 
 -- ----------------------------------------------------------------------------
--- 12. Sanity check — run this afterwards, it should return 3 rows
+-- 12. Sanity check — run this afterwards, it should return 5 rows
 -- ----------------------------------------------------------------------------
 -- select * from public.real_test_market_prices();
 
@@ -592,7 +598,9 @@ begin
   insert into public.demo_market_prices (user_id, market, price) values
     (new.id, 'XAU', 527189.00000000),
     (new.id, 'EUR', 151.34600000),
-    (new.id, 'GBP', 173.81000000)
+    (new.id, 'GBP', 173.81000000),
+    (new.id, 'EURUSD', 1.08530000),
+    (new.id, 'BTCUSD', 96500.00000000)
   on conflict (user_id, market) do nothing;
 
   return new;
@@ -703,9 +711,12 @@ grant execute on function public.demo_deposit(numeric) to authenticated;
 notify pgrst, 'reload schema';
 
 -- Demo position floor and wording in KSh. Same logic as yours; the minimum is
--- now KSh 100 instead of $10 and the message says so. Privileges are preserved
--- by CREATE OR REPLACE.
-create or replace function public.demo_open_position(
+-- now KSh 100 instead of $10 and the message says so. Permissions are restored
+-- after recreating the function below.
+-- Drop the exact signature because older deployments may have parameter
+-- defaults that CREATE OR REPLACE cannot remove.
+drop function if exists public.demo_open_position(text, text, numeric, numeric, numeric);
+create function public.demo_open_position(
   p_market text,
   p_side text,
   p_amount numeric,
@@ -728,7 +739,7 @@ begin
     raise exception 'Authentication required.';
   end if;
   if p_market is null or p_side is null
-    or p_market not in ('XAU', 'EUR', 'GBP') or p_side not in ('buy', 'sell') then
+    or p_market not in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD') or p_side not in ('buy', 'sell') then
     raise exception 'Unsupported market or trade side.';
   end if;
   if p_amount is null or p_amount::text in ('NaN', 'Infinity', '-Infinity')
@@ -768,3 +779,8 @@ begin
   return jsonb_build_object('position', to_jsonb(v_position), 'balance_after', v_balance);
 end;
 $$;
+
+revoke all on function public.demo_open_position(text, text, numeric, numeric, numeric)
+  from public, anon, authenticated;
+grant execute on function public.demo_open_position(text, text, numeric, numeric, numeric)
+  to authenticated;

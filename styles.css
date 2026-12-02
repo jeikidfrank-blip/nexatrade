@@ -571,6 +571,38 @@ body.otp-open {
   margin-bottom: 8px;
 }
 
+.watchlist-toggle {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.watchlist-toggle:hover {
+  color: var(--text);
+}
+
+.watchlist-toggle-icon {
+  transition: transform .15s ease;
+}
+
+.watchlist-toggle[aria-expanded="false"] .watchlist-toggle-icon {
+  transform: rotate(-90deg);
+}
+
+.sidebar .watchlist[hidden] {
+  display: none;
+}
+
 .icon-button {
   position: relative;
   display: inline-flex;
@@ -3862,6 +3894,15 @@ h1 {
   .sidebar>.sidebar-label,
   .sidebar>.watchlist {
     display: block;
+  }
+
+  .sidebar .watchlist-label {
+    display: flex;
+    margin-top: 8px;
+  }
+
+  .sidebar .watchlist {
+    display: grid;
   }
 
   .sidebar>.primary-nav {

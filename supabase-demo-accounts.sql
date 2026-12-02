@@ -16,11 +16,17 @@ create table if not exists public.demo_transactions (
 
 create table if not exists public.demo_market_prices (
   user_id uuid not null references auth.users (id) on delete cascade,
-  market text not null check (market in ('XAU', 'EUR', 'GBP')),
+  market text not null check (market in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD')),
   price numeric(18, 8) not null check (price > 0),
   updated_at timestamptz not null default now(),
   primary key (user_id, market)
 );
+
+alter table public.demo_market_prices
+  drop constraint if exists demo_market_prices_market_check;
+alter table public.demo_market_prices
+  add constraint demo_market_prices_market_check
+  check (market in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD'));
 
 insert into public.demo_market_prices (user_id, market, price)
 select users.id, initial.market, initial.price
@@ -28,14 +34,16 @@ from auth.users as users
 cross join (values
   ('XAU', 4055.30000000::numeric),
   ('EUR', 1.16420000::numeric),
-  ('GBP', 1.33700000::numeric)
+  ('GBP', 1.33700000::numeric),
+  ('EURUSD', 1.08530000::numeric),
+  ('BTCUSD', 96500.00000000::numeric)
 ) as initial(market, price)
 on conflict (user_id, market) do nothing;
 
 create table if not exists public.demo_positions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  market text not null check (market in ('XAU', 'EUR', 'GBP')),
+  market text not null check (market in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD')),
   side text not null check (side in ('buy', 'sell')),
   amount numeric(14, 2) not null check (amount >= 10),
   quantity numeric(24, 10) not null check (quantity > 0),
@@ -49,6 +57,12 @@ create table if not exists public.demo_positions (
   opened_at timestamptz not null default now(),
   closed_at timestamptz
 );
+
+alter table public.demo_positions
+  drop constraint if exists demo_positions_market_check;
+alter table public.demo_positions
+  add constraint demo_positions_market_check
+  check (market in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD'));
 
 create index if not exists demo_transactions_user_deposit_created_idx
   on public.demo_transactions (user_id, created_at desc)
@@ -97,7 +111,9 @@ begin
   insert into public.demo_market_prices (user_id, market, price) values
     (new.id, 'XAU', 4055.30000000),
     (new.id, 'EUR', 1.16420000),
-    (new.id, 'GBP', 1.33700000)
+    (new.id, 'GBP', 1.33700000),
+    (new.id, 'EURUSD', 1.08530000),
+    (new.id, 'BTCUSD', 96500.00000000)
   on conflict (user_id, market) do nothing;
   return new;
 end;
@@ -120,7 +136,9 @@ from auth.users as users
 cross join (values
   ('XAU', 4055.30000000::numeric),
   ('EUR', 1.16420000::numeric),
-  ('GBP', 1.33700000::numeric)
+  ('GBP', 1.33700000::numeric),
+  ('EURUSD', 1.08530000::numeric),
+  ('BTCUSD', 96500.00000000::numeric)
 ) as initial(market, price)
 on conflict (user_id, market) do nothing;
 
@@ -278,7 +296,10 @@ begin
 end;
 $$;
 
-create or replace function public.demo_open_position(
+-- Older deployments may have defaults on this RPC's parameters. Drop the
+-- exact signature before recreating it so reruns can update that signature.
+drop function if exists public.demo_open_position(text, text, numeric, numeric, numeric);
+create function public.demo_open_position(
   p_market text,
   p_side text,
   p_amount numeric,
@@ -301,7 +322,7 @@ begin
     raise exception 'Authentication required.';
   end if;
   if p_market is null or p_side is null
-    or p_market not in ('XAU', 'EUR', 'GBP') or p_side not in ('buy', 'sell') then
+    or p_market not in ('XAU', 'EUR', 'GBP', 'EURUSD', 'BTCUSD') or p_side not in ('buy', 'sell') then
     raise exception 'Unsupported market or trade side.';
   end if;
   if p_amount is null or p_amount::text in ('NaN', 'Infinity', '-Infinity')

@@ -13,7 +13,9 @@
 -- there, so a leveraged trade can never take more than its own stake or drive
 -- the balance negative.
 
-create or replace function public.real_test_open_position(
+-- Older deployments may have defaults on this RPC's parameters.
+drop function if exists public.real_test_open_position(text, text, numeric, numeric, numeric);
+create function public.real_test_open_position(
   p_market      text,
   p_side        text,
   p_amount      numeric,

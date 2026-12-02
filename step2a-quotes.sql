@@ -34,7 +34,9 @@ as $fn$
     select * from (values
       ('XAU', 527189.00::numeric, 0.00090::numeric, 1.1::numeric),
       ('EUR',    151.346::numeric, 0.00050::numeric, 2.7::numeric),
-      ('GBP',    173.810::numeric, 0.00055::numeric, 4.4::numeric)
+      ('GBP',    173.810::numeric, 0.00055::numeric, 4.4::numeric),
+      ('EURUSD',   1.0853::numeric, 0.00050::numeric, 5.2::numeric),
+      ('BTCUSD', 96500.00::numeric, 0.00250::numeric, 6.1::numeric)
     ) as t (market, base_price, amplitude, phase)
   ),
   tick as (
