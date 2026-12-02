@@ -151,6 +151,27 @@
         Every great trader starts somewhere. Let your journey start here.</p>
     </section>
   </main>
+  <div class="otp-modal" id="otp-modal" role="dialog" aria-modal="true" aria-labelledby="otp-title" hidden>
+    <div class="otp-backdrop" data-otp-close></div>
+    <section class="otp-card">
+      <button class="otp-close" type="button" aria-label="Close verification" data-otp-close>×</button>
+      <div class="otp-icon" aria-hidden="true">✓</div>
+      <p class="otp-eyebrow">ACCOUNT SECURITY</p>
+      <h2 id="otp-title">Verify your account</h2>
+      <p class="otp-description">Your randomly generated 6-digit code appears below and fills automatically.</p>
+      <div class="otp-code-display" id="otp-code-display" aria-label="Your verification code"></div>
+      <div class="otp-inputs" id="otp-inputs" aria-label="Enter 6-digit verification code">
+        <input type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit 1" />
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+      </div>
+      <p class="otp-status" id="otp-status" role="status">Filling code automatically…</p>
+      <button class="otp-submit" id="otp-submit" type="button" disabled>Verify &amp; continue</button>
+    </section>
+  </div>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="NexaTrade home">

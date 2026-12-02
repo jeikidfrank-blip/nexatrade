@@ -2976,6 +2976,134 @@ function showAuthMessage(message) {
   }
 }
 
+let pendingOtpVerification = null;
+let otpAutoFillTimers = [];
+
+function generateVerificationCode() {
+  if (window.crypto && window.crypto.getRandomValues) {
+    const values = new Uint32Array(1);
+    window.crypto.getRandomValues(values);
+    return String(100000 + (values[0] % 900000));
+  }
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function clearOtpAutoFillTimers() {
+  otpAutoFillTimers.forEach((timer) => window.clearTimeout(timer));
+  otpAutoFillTimers = [];
+}
+
+function closeOtpModal(suppressOnClose = false) {
+  clearOtpAutoFillTimers();
+  const pending = pendingOtpVerification;
+  pendingOtpVerification = null;
+  const modal = $("#otp-modal");
+  if (modal) modal.hidden = true;
+  document.body.classList.remove("otp-open");
+  if (!suppressOnClose && pending && typeof pending.onClose === "function") {
+    pending.onClose();
+  }
+}
+
+function openOtpModal(options) {
+  const modal = $("#otp-modal");
+  const codeDisplay = $("#otp-code-display");
+  const inputs = $$("#otp-inputs input");
+  const status = $("#otp-status");
+  const submit = $("#otp-submit");
+  if (!modal || !codeDisplay || !inputs.length) return;
+
+  clearOtpAutoFillTimers();
+  pendingOtpVerification = options || null;
+  const code = generateVerificationCode();
+  pendingOtpVerification.code = code;
+
+  codeDisplay.textContent = code;
+  inputs.forEach((input) => {
+    input.value = "";
+  });
+  if (status) status.textContent = "Filling code automatically…";
+  if (submit) submit.disabled = true;
+  modal.hidden = false;
+  document.body.classList.add("otp-open");
+
+  inputs.forEach((input, index) => {
+    const timer = window.setTimeout(() => {
+      input.value = code[index];
+      input.classList.add("otp-filled");
+      if (index < inputs.length - 1) {
+        inputs[index + 1].focus();
+      } else {
+        input.blur();
+        if (submit) submit.disabled = false;
+        if (status) status.textContent = "Code filled. Continue to open your account.";
+      }
+    }, 250 * (index + 1));
+    otpAutoFillTimers.push(timer);
+  });
+}
+
+function initializeOtpModal() {
+  const modal = $("#otp-modal");
+  const submit = $("#otp-submit");
+  const inputs = $$("#otp-inputs input");
+  if (!modal) return;
+
+  modal.querySelectorAll("[data-otp-close]").forEach((element) => {
+    element.addEventListener("click", () => closeOtpModal());
+  });
+
+  inputs.forEach((input, index) => {
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "").slice(-1);
+      if (input.value && index < inputs.length - 1) {
+        inputs[index + 1].focus();
+      }
+      const submitButton = $("#otp-submit");
+      if (submitButton) {
+        submitButton.disabled = inputs.some((field) => !field.value);
+      }
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace" && !input.value && index > 0) {
+        inputs[index - 1].focus();
+      }
+    });
+  });
+
+  const otpContainer = $("#otp-inputs");
+  otpContainer?.addEventListener("paste", (event) => {
+    const pasted = (event.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    event.preventDefault();
+    inputs.forEach((input, index) => {
+      input.value = pasted[index] || "";
+    });
+    const submitButton = $("#otp-submit");
+    if (submitButton) submitButton.disabled = pasted.length !== 6;
+  });
+
+  submit?.addEventListener("click", async () => {
+    if (!pendingOtpVerification) return;
+    const enteredCode = inputs.map((input) => input.value).join("");
+    const status = $("#otp-status");
+    if (enteredCode !== pendingOtpVerification.code) {
+      if (status) status.textContent = "The code does not match. Try again.";
+      return;
+    }
+
+    submit.disabled = true;
+    if (status) status.textContent = "Verified. Opening your account…";
+
+    const { onVerified } = pendingOtpVerification;
+    closeOtpModal(true);
+    if (typeof onVerified === "function") {
+      await onVerified();
+    }
+  });
+}
+
 function startDashboard() {
   try {
     if (!state.initialized) {
@@ -3205,13 +3333,33 @@ async function submitAuth(event) {
         showAuthError(message);
       }
     } else if (result.data.session) {
-      await enterDashboard(result.data.user);
+      await supabaseClient.auth.signOut();
+      openOtpModal({
+        onVerified: async () => {
+          const loginResult = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (loginResult.error) {
+            showAuthError(loginResult.error.message);
+            return;
+          }
+          if (loginResult.data.session) {
+            await enterDashboard(loginResult.data.user);
+          } else {
+            showAuthError("Verification completed, but Supabase did not create an active session.");
+          }
+        },
+        onClose: () => {
+          supabaseClient.auth.signOut().catch(() => {});
+        },
+      });
     } else if (mode === "signup") {
       $("#auth-password").value = "";
       $("#auth-confirm").value = "";
-      setAuthMode("signin");
-
-      showAuthMessage("Account created. Check your email to confirm it, then sign in.");
+      openOtpModal({
+        onVerified: () => {
+          setAuthMode("signin");
+          showAuthMessage("Account created. Check your email to confirm it, then sign in.");
+        },
+      });
     } else {
       showAuthError("Sign-in completed without an active session. Check your Supabase auth settings and try again.");
     }
@@ -3501,6 +3649,7 @@ async function initializeAuth() {
 
   try {
     initTheme();
+    initializeOtpModal();
     const authForm = $("#auth-form");
 
     if (authForm) {
