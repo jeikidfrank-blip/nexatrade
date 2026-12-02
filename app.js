@@ -1340,12 +1340,15 @@ function unrealizedPnl(position) {
   return gross;
 }
 
+
 function renderTradeResult() {
   const display = state.tradeDisplay;
   const panel = $("#trade-result");
   const notice = $("#result-notice-message");
   const tag = $("#result-tag");
   const amount = $("#result-outcome-amount");
+  const details = $("#trade-result-details");
+  const continueButton = $("#continue-trading-button");
 
   const isPending = Boolean(display && display.status === "pending");
   panel.hidden = !display || isPending;
@@ -1355,10 +1358,15 @@ function renderTradeResult() {
     notice.hidden = true;
     notice.textContent = "";
   }
+
   if (tag) tag.hidden = true;
   if (amount) amount.hidden = true;
+  if (details) details.hidden = true;
+  if (continueButton) continueButton.hidden = true;
+
   const withdrawalConfirmation = $("#withdrawal-confirmation");
   if (withdrawalConfirmation) withdrawalConfirmation.hidden = true;
+
   if (!display || isPending) return;
 
   $("#dismiss-trade-result").hidden = false;
@@ -1395,23 +1403,22 @@ function renderTradeResult() {
     return;
   }
 
-  const isOpen = Boolean(display.status === "open");
+  const isOpen = display.status === "open";
   const isClosed = display.status === "closed";
   const isLive = isOpen && display.position;
+  const position = display.position || {};
 
   const pnl = isClosed
-    ? Number(display.position?.pnl || 0)
+    ? Number(position.pnl || 0)
     : isLive
-      ? unrealizedPnl(display.position)
+      ? unrealizedPnl(position)
       : 0;
 
-  const multiplier = Number(display.position?.pnlMultiplier || 1);
+  const multiplier = Number(position.pnlMultiplier || 1);
 
-  panel.className = `trade-result ${isClosed
+  panel.className = `trade-result ${isClosed || isLive
     ? pnl >= 0 ? "is-win" : "is-loss"
-    : isLive
-      ? pnl >= 0 ? "is-win" : "is-loss"
-      : "is-error"
+    : "is-error"
     }`;
 
   $("#result-status").textContent = isClosed
@@ -1426,9 +1433,37 @@ function renderTradeResult() {
 
   if (amount) {
     amount.hidden = !isClosed && !isLive;
+
     if (isClosed || isLive) {
-      amount.textContent = `${pnl > 0 ? "+" : pnl < 0 ? "−" : ""}${money(Math.abs(pnl))}`;
+      amount.textContent =
+        `${pnl > 0 ? "+" : pnl < 0 ? "−" : ""}${money(Math.abs(pnl))}`;
     }
+  }
+
+  if (isClosed || isLive) {
+    if (details) {
+      details.hidden = false;
+
+      $("#result-type").textContent =
+        String(position.side || display.side || "buy").toUpperCase();
+
+      const market = marketById(position.marketId || display.marketId);
+      $("#result-asset").textContent =
+        market?.symbol || market?.name || position.marketId || display.marketId || "—";
+
+      $("#result-stake").textContent =
+        money(Number(position.amount || 0));
+
+      $("#result-account").textContent =
+        state.accountMode === "demo" ? "Demo" : "Real";
+    }
+
+    if (continueButton) continueButton.hidden = false;
+  }
+
+  if (notice && display.status === "error") {
+    notice.textContent = display.message || "The trade could not be executed.";
+    notice.hidden = false;
   }
 }
 
@@ -3010,6 +3045,7 @@ function initialize() {
   const aiScanButton = $("#ai-scan-button");
   if (aiScanButton) aiScanButton.addEventListener("click", runAiMarketScan);
   $("#dismiss-trade-result").addEventListener("click", dismissTradeResult);
+  $("#continue-trading-button").addEventListener("click", dismissTradeResult);
 
   window.addEventListener("resize", () => {
     try { resizeChartCanvas(); drawChart(); } catch (_) { }
@@ -3456,7 +3492,7 @@ async function submitAuth(event) {
           }
         },
         onClose: () => {
-          supabaseClient.auth.signOut().catch(() => {});
+          supabaseClient.auth.signOut().catch(() => { });
         },
       });
     } else if (mode === "signup") {
