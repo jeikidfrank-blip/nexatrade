@@ -18,8 +18,8 @@ window.NEXATRADE_MEGAPAY_CONFIG = {
   currency: "KES",
   // Supabase Edge Functions (deploy with CLI - see deployment instructions):
   checkoutUrl: "https://itqcevznvmqpewksipvo.supabase.co/functions/v1/megapay-payment",
-  // Optional provider status lookup endpoint. Account credit remains handled by
-  // verified server-side payment processing.
+  // Used for quiet automatic deposit verification after STK push. Account
+  // credit remains handled by verified server-side payment processing.
   statusUrl: "https://itqcevznvmqpewksipvo.supabase.co/functions/v1/megapay-webhook",
   // Public callback URL to register with MegaPay (if required) - webhook verifies via transaction status API:
   webhookUrl: "https://itqcevznvmqpewksipvo.supabase.co/functions/v1/megapay-webhook",

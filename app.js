@@ -30,6 +30,9 @@ const state = {
   isSubmittingTransfer: false,
   tradeDisplay: null,
   tradeResultTimeout: null,
+  pendingMegapayDeposit: null,
+  megapayStatusPollTimer: null,
+  megapayStatusPollAttempts: 0,
   quoteErrorNotified: false,
   marketQuoteLoading: false,
   initialized: false,
@@ -57,6 +60,8 @@ const timeframeDurations = {
   "30sec": 30_000,
   "1min": 60_000
 };
+const MEGAPAY_STATUS_POLL_INTERVAL_MS = 12_000;
+const MEGAPAY_STATUS_MAX_POLLS = 20;
 const supabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
 let supabaseClient = null;
 let supabaseSetupError = "";
@@ -1889,6 +1894,128 @@ function setFundsCheckoutResult(message, isError) {
   box.textContent = message;
 }
 
+function stopMegapayStatusPolling() {
+  if (state.megapayStatusPollTimer) window.clearTimeout(state.megapayStatusPollTimer);
+  state.megapayStatusPollTimer = null;
+  state.megapayStatusPollAttempts = 0;
+}
+
+function scheduleMegapayStatusPoll() {
+  if (!state.pendingMegapayDeposit || state.megapayStatusPollTimer) return;
+  if (state.megapayStatusPollAttempts >= MEGAPAY_STATUS_MAX_POLLS) {
+    toast("M-Pesa confirmation is still pending. Your balance will refresh after the provider confirms payment.", true);
+    return;
+  }
+
+  state.megapayStatusPollTimer = window.setTimeout(async () => {
+    state.megapayStatusPollTimer = null;
+    if (!state.pendingMegapayDeposit) return;
+    state.megapayStatusPollAttempts += 1;
+    const result = await checkMegapayDepositStatus();
+    if (result && ["completed", "failed", "cancelled", "missing"].includes(result.status)) return;
+    scheduleMegapayStatusPoll();
+  }, MEGAPAY_STATUS_POLL_INTERVAL_MS);
+}
+
+function startMegapayStatusPolling() {
+  stopMegapayStatusPolling();
+  scheduleMegapayStatusPoll();
+}
+
+async function checkMegapayDepositStatus() {
+  const pending = state.pendingMegapayDeposit;
+  const checkingUserId = state.userId;
+  if (!pending) return { status: "missing" };
+
+  const api = window.NexaTradePayments;
+  if (!api || typeof api.checkStatus !== "function") {
+    console.warn("Payment status check is not available.");
+    return { status: "error" };
+  }
+
+  try {
+    let accessToken = null;
+    if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getSession === "function") {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      accessToken = data && data.session ? data.session.access_token : null;
+    }
+
+    const result = await api.checkStatus(pending.providerId, {
+      transactionRequestId: pending.transactionRequestId,
+      reference: pending.reference,
+      email: pending.email || null,
+      accessToken: accessToken,
+      apikey: supabaseConfig && supabaseConfig.publishableKey ? supabaseConfig.publishableKey : null,
+    });
+
+    if (!result || !result.ok) {
+      throw new Error((result && result.error) || "Could not check payment status.");
+    }
+    if (state.userId !== checkingUserId || state.pendingMegapayDeposit !== pending) {
+      return { status: "stale" };
+    }
+
+    const response = result.raw && typeof result.raw === "object" ? result.raw : {};
+    const providerStatus = String(response.status || response.payment_status || response.state || "").toLowerCase();
+    const verified = response.verified === true;
+
+    if (!result.localTest && verified
+      && (providerStatus === "completed" || response.credited === true || response.already_credited === true)) {
+      state.pendingMegapayDeposit = null;
+      stopMegapayStatusPolling();
+      try {
+        state.realTestBalance = await loadRealTestBalance();
+        await loadRealTestTransactions();
+        renderBalance();
+        toast("Payment verified and credited. Your balance and transactions have been refreshed.");
+      } catch (error) {
+        console.error("Payment was verified, but the account display could not be refreshed:", error);
+        toast(`Payment verified, but the account display could not be refreshed: ${getErrorMessage(error, "refresh failed.")}`, true);
+      }
+      return { status: "completed" };
+    }
+
+    if (!result.localTest && verified && ["failed", "cancelled"].includes(providerStatus)) {
+      state.pendingMegapayDeposit = null;
+      stopMegapayStatusPolling();
+      toast(`M-Pesa payment ${providerStatus}. No deposit was credited.`, true);
+      return { status: providerStatus };
+    }
+
+    return { status: verified ? (providerStatus || "pending") : "pending" };
+  } catch (error) {
+    console.warn("Could not check M-Pesa deposit status:", error);
+    return { status: "error", error: error };
+  }
+}
+
+async function resumePendingMegapayDeposit() {
+  if (!supabaseClient || !state.userId) return;
+  const userId = state.userId;
+  const { data, error } = await supabaseClient
+    .from("megapay_deposits")
+    .select("reference, transaction_request_id, amount, email")
+    .eq("user_id", userId)
+    .in("status", ["pending", "processing"])
+    .order("created_at", { ascending: false })
+    .limit(1);
+
+  if (error) throw error;
+  if (state.userId !== userId) return;
+  const deposit = data && data[0];
+  if (!deposit) return;
+
+  state.pendingMegapayDeposit = {
+    providerId: "megapay",
+    transactionRequestId: String(deposit.transaction_request_id || deposit.reference),
+    reference: String(deposit.reference),
+    email: deposit.email || "",
+    amount: Number(deposit.amount) || 0,
+  };
+  startMegapayStatusPolling();
+}
+
 function openFundsModal(preferredAction) {
   const isDemo = state.accountMode === "demo";
 
@@ -1917,6 +2044,7 @@ function openFundsModal(preferredAction) {
 
   renderFundsProviderOptions();
   setFundsCheckoutResult("", false);
+  if (state.pendingMegapayDeposit) startMegapayStatusPolling();
 
   $("#funds-amount-field").hidden = false;
   $("#funds-action-field").hidden = false;
@@ -2329,6 +2457,17 @@ async function submitExternalDeposit(amount, providerId) {
     return;
   }
 
+  const ref = String(result.reference || reference);
+  const transactionRequestId = String(result.transactionRequestId || (result.raw && (result.raw.transaction_request_id || result.raw.CheckoutRequestID || result.raw.MerchantRequestID || result.raw.requestId)) || ref);
+  state.pendingMegapayDeposit = {
+    providerId: providerId,
+    transactionRequestId: transactionRequestId,
+    reference: ref,
+    email: email || "",
+    amount: amount,
+  };
+  startMegapayStatusPolling();
+
   const message = "STK push request sent. Check your phone to enter your PIN and complete payment.";
   setFundsCheckoutResult(message, false);
   toast(message);
@@ -2344,6 +2483,12 @@ async function submitDemoFunds() {
   const useExternalProvider = !isDemo && action === "deposit" && providerId && providerId !== "instant";
 
   setFundsCheckoutResult("", false);
+
+  if (useExternalProvider && state.pendingMegapayDeposit) {
+    startMegapayStatusPolling();
+    toast("An M-Pesa deposit is still awaiting confirmation. Please wait before starting another.", true);
+    return;
+  }
 
   if (!isDemo && action === "deposit" && !useExternalProvider) {
     toast("Real account deposits use M-Pesa STK push only. Use Demo mode for test deposits.", true);
@@ -2959,6 +3104,8 @@ function stopDashboard() {
 
 function resetUserDemoState() {
   if (state.tradeResultTimeout) window.clearTimeout(state.tradeResultTimeout);
+  stopMegapayStatusPolling();
+  state.pendingMegapayDeposit = null;
   state.tradeResultTimeout = null;
   state.userId = null;
   state.balance = 10000;
@@ -3063,6 +3210,10 @@ async function enterDashboard(user) {
   } catch (error) {
     console.error("Could not start dashboard after sign-in:", error);
   }
+  resumePendingMegapayDeposit().catch((error) => {
+    console.error("Could not resume pending M-Pesa deposit verification:", error);
+    toast(`Could not resume pending M-Pesa payment verification: ${getErrorMessage(error, "request failed.")}`, true);
+  });
   return true;
 }
 
