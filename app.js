@@ -2491,8 +2491,25 @@ async function submitDemoFunds() {
   setFundsCheckoutResult("", false);
 
   if (useExternalProvider && state.pendingMegapayDeposit) {
+    const confirmButton = $("#confirm-funds");
+    if (confirmButton) confirmButton.disabled = true;
+    let pendingStatus;
+    try {
+      pendingStatus = await checkMegapayDepositStatus();
+    } finally {
+      if (confirmButton) confirmButton.disabled = false;
+    }
+
+    if (!state.pendingMegapayDeposit) return;
+
     startMegapayStatusPolling();
-    toast("An M-Pesa deposit is still awaiting confirmation. Please wait before starting another.", true);
+    const previousStatus = pendingStatus && pendingStatus.status;
+    toast(
+      previousStatus === "pending" || previousStatus === "processing"
+        ? "An earlier M-Pesa request is still awaiting confirmation. No new payment was started; wait for its confirmation before retrying."
+        : "Could not confirm the earlier M-Pesa request. No new payment was started; please try again shortly.",
+      true
+    );
     return;
   }
 
@@ -2635,7 +2652,12 @@ async function resetDemoBalance() {
     }
     toast(`Demo balance reset to ${money(state.balance)}.`);
   } catch (error) {
-    toast(`Could not reset demo balance: ${getErrorMessage(error, "request failed.")}`, true);
+    const detail = getErrorMessage(error, "request failed.");
+    if ((error && error.code === "PGRST202") || /demo_set_balance[\s\S]*schema cache/i.test(detail)) {
+      toast("Demo reset is not available yet. Run supabase-demo-balance-reset.sql in the Supabase SQL Editor, then reload and try again.", true);
+    } else {
+      toast(`Could not reset demo balance: ${detail}`, true);
+    }
   } finally {
     if (button) button.disabled = false;
   }

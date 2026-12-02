@@ -9,10 +9,13 @@ In the Supabase project configured in `supabase-config.js`, open **SQL Editor** 
 1. `supabase-demo-accounts.sql`
 2. `supabase-real-test-account.sql`
 3. `supabase-real-test-trading.sql`
-4. `supabase-internal-transfers.sql`
-5. `supabase-withdrawal-messages-vip.sql`
+4. `supabase-demo-balance-reset.sql`
+5. `supabase-internal-transfers.sql`
+6. `supabase-withdrawal-messages-vip.sql`
 
 The scripts create the tables, row-level security policies, signup triggers, and RPC functions used by `app.js` and the Messages inbox. They are intended to be rerunnable. The trading script updates prices and relevant account functions to use KSh. The internal-transfer migration adds a server-validated transfer RPC and ledger entries; run it before using the Internal transfer menu. Before sending, the app verifies that the recipient username or phone number belongs to an existing NexaTrade account with a simulated account, then asks you to confirm. The withdrawal-messages migration also creates the per-device push subscription table.
+
+If an existing deployment reports that `public.demo_set_balance(p_balance)` is missing from the schema cache, run `supabase-demo-balance-reset.sql` in the SQL Editor, then reload the site. This restores the authenticated, per-user demo balance RPC and asks PostgREST to refresh its schema cache.
 
 ## Enable withdrawal phone notifications
 
