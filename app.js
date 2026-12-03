@@ -3713,6 +3713,11 @@ async function createMessagesPairingCode() {
   if (!button) return;
 
   button.disabled = true;
+  const profileDetails = document.getElementById("profile-details");
+  const profileButton = document.getElementById("profile-button");
+
+  if (profileDetails) profileDetails.hidden = false;
+  if (profileButton) profileButton.setAttribute("aria-expanded", "true");
   setProfileMessage("Generating your Messages pairing code...");
 
   const messageElement = document.getElementById("profile-message");
