@@ -1395,6 +1395,15 @@ function renderTradeResult() {
       $("#withdrawal-reference").textContent =
         `Reference: ${display.withdrawalReference}`;
 
+      const confirmationTitle = confirmation ? confirmation.querySelector("h2") : null;
+      const confirmationMessage = confirmation
+        ? confirmation.querySelector("p:not(.withdrawal-reference)")
+        : null;
+
+      if (confirmationTitle) confirmationTitle.textContent = display.withdrawalTitle || "Withdrawal Submitted";
+      if (confirmationMessage) confirmationMessage.textContent =
+        display.withdrawalMessage || "Your withdrawal was completed.";
+
       $("#withdrawal-close-button").onclick = () => {
         $("#dismiss-trade-result").click();
       };
@@ -2183,6 +2192,21 @@ function closeFundsModal() {
   setFundsCheckoutResult("", false);
 }
 
+function setWithdrawalMethod(method) {
+  if (method !== "mpesa" && method !== "bank") return;
+
+  const methodInput = $("#withdrawal-method");
+  if (methodInput) methodInput.value = method;
+
+  document.querySelectorAll("[data-withdrawal-method]").forEach((button) => {
+    const selected = button.dataset.withdrawalMethod === method;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+
+  updateFundsActionButton();
+}
+
 function updateFundsActionButton() {
   const isDemo = state.accountMode === "demo";
   const action = $("#funds-action").value;
@@ -2198,9 +2222,15 @@ function updateFundsActionButton() {
 
   const providerDetails = $("#funds-provider-details");
   const withdrawalDetails = $("#funds-withdrawal-details");
+  const withdrawalMethod = $("#withdrawal-method") ? $("#withdrawal-method").value : "mpesa";
+  const mpesaWithdrawalDetails = $("#funds-withdrawal-mpesa-details");
+  const bankWithdrawalDetails = $("#funds-withdrawal-bank-details");
+
   if (providerField) providerField.hidden = !isRealDeposit;
   if (providerDetails) providerDetails.hidden = !usingExternalProvider;
   if (withdrawalDetails) withdrawalDetails.hidden = !isRealWithdrawal;
+  if (mpesaWithdrawalDetails) mpesaWithdrawalDetails.hidden = !isRealWithdrawal || withdrawalMethod !== "mpesa";
+  if (bankWithdrawalDetails) bankWithdrawalDetails.hidden = !isRealWithdrawal || withdrawalMethod !== "bank";
 
   if (!isRealDeposit) {
     if (providerNote) providerNote.textContent = "";
@@ -2596,7 +2626,7 @@ async function submitDemoFunds() {
   const action = $("#funds-action").value;
   const amount = Number($("#funds-amount").value);
   const isSet = isDemo && action === "set";
-  const minimum = isSet ? 0 : (isDemo || action === "deposit" ? 100 : 0.01);
+  const minimum = isSet ? 0 : action === "withdrawal" ? 600 : 100;
   const providerId = $("#funds-provider") ? $("#funds-provider").value : "";
   const useExternalProvider = !isDemo && action === "deposit" && providerId && providerId !== "instant";
 
@@ -2635,7 +2665,7 @@ async function submitDemoFunds() {
       isSet
         ? "Enter a demo balance of 0 or more with no more than two decimal places."
         : action === "withdrawal"
-          ? "Enter a valid withdrawal with no more than two decimal places."
+          ? `Enter a withdrawal of at least ${money(minimum)} with no more than two decimal places.`
           : `Enter a ${isDemo ? "demo" : "test"} ${action} of at least ${money(minimum)} with no more than two decimal places.`,
       true
     );
@@ -2643,14 +2673,42 @@ async function submitDemoFunds() {
   }
 
   let withdrawalPhone = "";
+  let withdrawalBank = "";
+  let withdrawalAccountName = "";
+  let withdrawalAccountNumber = "";
+  const withdrawalMethod = $("#withdrawal-method") ? $("#withdrawal-method").value : "mpesa";
+
   if (!isDemo && action === "withdrawal") {
-    withdrawalPhone = normalizeMsisdn(getPhoneInputValue($("#funds-withdrawal-phone")) || state.userPhone);
-    if (!/^0\d{9}$/.test(withdrawalPhone)) {
-      toast("Enter a valid phone number for withdrawal (e.g. 0712345678).", true);
-      return;
-    }
-    if (!window.confirm(`Confirm withdrawal of ${money(amount)} to ${maskPhoneNumber(withdrawalPhone)}?`)) {
-      return;
+    if (withdrawalMethod === "bank") {
+      withdrawalBank = $("#funds-withdrawal-bank").value.trim();
+      withdrawalAccountName = $("#funds-withdrawal-account-name").value.trim();
+      withdrawalAccountNumber = $("#funds-withdrawal-account-number").value.replace(/\s/g, "");
+
+      if (!withdrawalBank) {
+        toast("Please select a bank.", true);
+        return;
+      }
+      if (withdrawalAccountName.length < 2) {
+        toast("Enter the account holder name.", true);
+        return;
+      }
+      if (!/^\d{5,20}$/.test(withdrawalAccountNumber)) {
+        toast("Enter a valid bank account number (5 to 20 digits).", true);
+        return;
+      }
+
+      if (!window.confirm(
+        `Confirm simulated withdrawal of ${money(amount)} to ${withdrawalBank}, account ending ${withdrawalAccountNumber.slice(-4)}? No real bank transfer will be made.`
+      )) return;
+    } else {
+      withdrawalPhone = normalizeMsisdn(getPhoneInputValue($("#funds-withdrawal-phone")) || state.userPhone);
+      if (!/^0\d{9}$/.test(withdrawalPhone)) {
+        toast("Enter a valid phone number for withdrawal (e.g. 0712345678).", true);
+        return;
+      }
+      if (!window.confirm(`Confirm withdrawal of ${money(amount)} to ${maskPhoneNumber(withdrawalPhone)}?`)) {
+        return;
+      }
     }
   }
 
@@ -2714,9 +2772,16 @@ async function submitDemoFunds() {
         tone: "success",
         title: "Withdraw Funds",
         isWithdrawalConfirmation: true,
+        withdrawalTitle: withdrawalMethod === "bank" ? "Simulated Bank Withdrawal" : "Withdrawal Submitted",
+        withdrawalMessage: withdrawalMethod === "bank"
+          ? "The amount was deducted from your NexaTrade test balance. No real bank transfer was made."
+          : "Your withdrawal was completed.",
         withdrawalReference:
           "NX" + Date.now().toString(36).toUpperCase() +
-          Math.random().toString(36).substring(2, 6).toUpperCase()
+          Math.random().toString(36).substring(2, 6).toUpperCase() +
+          (withdrawalMethod === "bank"
+            ? ` · ${withdrawalBank} · Account ending ${withdrawalAccountNumber.slice(-4)}`
+            : "")
       });
     } else {
       toast(
@@ -2914,6 +2979,9 @@ function initialize() {
   $("#balance-withdraw").addEventListener("click", () => openFundsModal("withdrawal"));
   $("#close-funds").addEventListener("click", closeFundsModal);
   $("#funds-action").addEventListener("change", updateFundsActionButton);
+  document.querySelectorAll("[data-withdrawal-method]").forEach((button) => {
+    button.addEventListener("click", () => setWithdrawalMethod(button.dataset.withdrawalMethod));
+  });
   const fundsProvider = $("#funds-provider");
   if (fundsProvider) fundsProvider.addEventListener("change", updateFundsActionButton);
   $("#funds-modal").addEventListener("click", (event) => {

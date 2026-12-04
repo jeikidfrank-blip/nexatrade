@@ -1,4 +1,4 @@
-﻿:root,
+:root,
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #090d12;
@@ -2978,6 +2978,51 @@ h1 {
   margin-bottom: 0;
 }
 
+.withdrawal-method-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+
+.withdrawal-method-button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.withdrawal-method-button.selected {
+  border-color: var(--accent);
+  background: rgba(121, 178, 255, 0.12);
+  color: var(--accent);
+}
+
+.withdrawal-method-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.withdrawal-bank-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+#funds-withdrawal-bank-details[hidden],
+#funds-withdrawal-mpesa-details[hidden],
+.funds-withdrawal-details[hidden] {
+  display: none;
+}
 .internal-transfer-panel {
   max-width: 620px;
   padding: 20px;

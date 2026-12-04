@@ -680,12 +680,77 @@
         </div>
       </div>
       <div class="funds-withdrawal-details" id="funds-withdrawal-details" hidden>
-        <div class="funds-amount-field">
-          <label for="funds-withdrawal-phone">PHONE NUMBER</label>
-          <div class="amount-input-wrap modal-amount"><span>+254</span><input id="funds-withdrawal-phone" type="tel"
-              inputmode="tel" autocomplete="tel" placeholder="0712345678" /></div>
-          <p class="funds-provider-note">This number is added from your sign-up details. You can edit it before
-            withdrawing.</p>
+        <input type="hidden" id="withdrawal-method" value="mpesa" />
+
+        <div class="withdrawal-method-buttons">
+          <button type="button" class="withdrawal-method-button selected"
+            data-withdrawal-method="mpesa" aria-pressed="true">M-Pesa</button>
+          <button type="button" class="withdrawal-method-button"
+            data-withdrawal-method="bank" aria-pressed="false">Bank Account</button>
+        </div>
+
+        <div id="funds-withdrawal-mpesa-details">
+          <div class="funds-amount-field">
+            <label for="funds-withdrawal-phone">M-PESA PHONE NUMBER</label>
+            <div class="amount-input-wrap modal-amount"><span>+254</span><input id="funds-withdrawal-phone" type="tel"
+                inputmode="tel" autocomplete="tel" placeholder="0712345678" /></div>
+            <p class="funds-provider-note">This number is added from your sign-up details. You can edit it before withdrawing.</p>
+          </div>
+        </div>
+
+        <div id="funds-withdrawal-bank-details" hidden>
+          <div class="funds-amount-field">
+            <label for="funds-withdrawal-bank">SELECT BANK</label>
+            <select id="funds-withdrawal-bank" class="withdrawal-bank-input">
+              <option value="">Choose your bank</option>
+              <option>KCB Bank Kenya</option>
+              <option>Equity Bank Kenya</option>
+              <option>Co-operative Bank of Kenya</option>
+              <option>Diamond Trust Bank (DTB)</option>
+              <option>Absa Bank Kenya</option>
+              <option>NCBA Bank Kenya</option>
+              <option>Stanbic Bank Kenya</option>
+              <option>Standard Chartered Bank Kenya</option>
+              <option>I&amp;M Bank</option>
+              <option>Family Bank</option>
+              <option>Sidian Bank</option>
+              <option>Prime Bank</option>
+              <option>Bank of Africa Kenya</option>
+              <option>Ecobank Kenya</option>
+              <option>Access Bank Kenya</option>
+              <option>United Bank for Africa (UBA)</option>
+              <option>Gulf African Bank</option>
+              <option>Credit Bank</option>
+              <option>Development Bank of Kenya</option>
+              <option>M-Oriental Bank</option>
+              <option>Victoria Commercial Bank</option>
+              <option>Kingdom Bank</option>
+              <option>Mayfair CIB Bank</option>
+              <option>Paramount Bank</option>
+              <option>African Banking Corporation (ABC Bank)</option>
+              <option>Consolidated Bank of Kenya</option>
+              <option>Citibank N.A. Kenya</option>
+              <option>Guardian Bank</option>
+              <option>DIB Bank Kenya</option>
+              <option>First Community Bank</option>
+            </select>
+          </div>
+
+          <div class="funds-amount-field">
+            <label for="funds-withdrawal-account-name">ACCOUNT HOLDER NAME</label>
+            <div class="amount-input-wrap modal-amount">
+              <input id="funds-withdrawal-account-name" type="text"
+                autocomplete="name" maxlength="80" placeholder="Name on bank account" />
+            </div>
+          </div>
+
+          <div class="funds-amount-field">
+            <label for="funds-withdrawal-account-number">ACCOUNT NUMBER</label>
+            <div class="amount-input-wrap modal-amount">
+              <input id="funds-withdrawal-account-number" type="text"
+                inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Enter account number" />
+            </div>
+          </div>
         </div>
       </div>
       <div class="funds-checkout-result" id="funds-checkout-result" hidden aria-live="polite">
