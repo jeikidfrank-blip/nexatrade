@@ -2698,7 +2698,7 @@ async function submitDemoFunds() {
       }
 
       if (!window.confirm(
-        `Confirm simulated withdrawal of ${money(amount)} to ${withdrawalBank}, account ending ${withdrawalAccountNumber.slice(-4)}? No real bank transfer will be made.`
+        `Confirm withdrawal of ${money(amount)} to ${withdrawalBank}, account ending ${withdrawalAccountNumber.slice(-4)}?`
       )) return;
     } else {
       withdrawalPhone = normalizeMsisdn(getPhoneInputValue($("#funds-withdrawal-phone")) || state.userPhone);
@@ -2772,9 +2772,9 @@ async function submitDemoFunds() {
         tone: "success",
         title: "Withdraw Funds",
         isWithdrawalConfirmation: true,
-        withdrawalTitle: withdrawalMethod === "bank" ? "Simulated Bank Withdrawal" : "Withdrawal Submitted",
+        withdrawalTitle: withdrawalMethod === "bank" ? "Bank Withdrawal" : "Withdrawal Submitted",
         withdrawalMessage: withdrawalMethod === "bank"
-          ? "The amount was deducted from your NexaTrade test balance. No real bank transfer was made."
+          ? "The amount was deducted from your NexaTrade balance."
           : "Your withdrawal was completed.",
         withdrawalReference:
           "NX" + Date.now().toString(36).toUpperCase() +
