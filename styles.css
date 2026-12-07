@@ -6246,3 +6246,180 @@ select {
     font-size: 24px;
   }
 }
+
+/* NexaTrade: larger chart, compact dashboard layout */
+.welcome-row {
+  margin-bottom: 6px;
+}
+
+.account-switch {
+  gap: 4px;
+  padding: 3px;
+}
+
+.account-tab {
+  min-height: 30px;
+  padding: 0 11px;
+}
+
+.account-balance-pill {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+.account-overview:not(.is-real) .balance-card {
+  margin-top: 3px;
+}
+
+.im-market-head {
+  min-height: 50px;
+  padding: 5px 9px;
+  gap: 6px;
+}
+
+.im-chart-toolbar {
+  height: 26px;
+}
+
+.chart-container,
+.im-chart-wrap {
+  height: 450px;
+}
+
+.chart-execution-status {
+  min-height: 18px;
+  margin-top: 1px;
+  padding: 1px 6px;
+  gap: 5px;
+}
+
+.chart-execution-status span {
+  width: 8px;
+  height: 8px;
+}
+
+.chart-execution-status strong {
+  font-size: 9px;
+}
+
+.im-chart-legend {
+  padding: 2px 8px 3px;
+}
+
+.order-heading {
+  margin-bottom: 4px;
+}
+
+.order-heading > div > span {
+  margin-top: 1px;
+}
+
+.trade-actions .trade-submit {
+  min-height: 34px;
+  padding: 7px 8px;
+  font-size: 10px;
+}
+
+/* Mobile layout */
+@media (max-width: 740px) {
+  .welcome-row {
+    margin-bottom: 5px;
+  }
+
+  .account-top-row {
+    gap: 4px;
+  }
+
+  .account-tab {
+    min-height: 28px;
+    padding: 0 9px;
+  }
+
+  .account-balance-pill {
+    min-height: 33px;
+    padding: 3px 8px;
+  }
+
+  .im-market-head {
+    min-height: 46px;
+    padding: 4px 7px;
+  }
+
+  .im-chart-toolbar {
+    height: 25px;
+    padding: 0 5px;
+  }
+
+  .chart-container,
+  .im-chart-wrap {
+    height: 245px !important;
+  }
+
+  .order-panel {
+    padding: 6px;
+  }
+
+  .order-heading {
+    margin-bottom: 3px;
+  }
+
+  .order-instrument {
+    margin: 2px 0 4px;
+  }
+
+  .amount-label,
+  .order-market-label {
+    margin-top: 6px;
+  }
+
+  .amount-input-wrap {
+    min-height: 38px;
+    margin: 2px 0 4px;
+    padding: 3px 7px;
+  }
+
+  .amount-input-wrap input {
+    min-height: 34px;
+  }
+
+  .amount-presets {
+    margin-top: 3px;
+    margin-bottom: 4px;
+  }
+
+  .amount-presets button {
+    min-height: 26px;
+    padding: 2px;
+  }
+
+  .order-summary {
+    margin-top: 4px;
+    margin-bottom: 3px;
+    padding: 4px 0;
+    gap: 2px;
+  }
+
+  .trade-actions {
+    gap: 5px;
+    margin-top: 5px;
+    margin-bottom: 2px;
+  }
+
+  .trade-actions .trade-submit {
+    min-height: 36px;
+    padding: 5px;
+    font-size: 11px;
+  }
+
+  .chart-execution-status {
+    min-height: 17px;
+    padding: 1px 5px;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 750px) {
+  .chart-container,
+  .im-chart-wrap {
+    height: 210px !important;
+  }
+}
