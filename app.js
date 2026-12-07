@@ -516,137 +516,211 @@ function resetChartViewport() {
 function drawChart() {
   const setup = ensureChart();
   if (!setup) return;
+
   const { ctx, width, height } = setup;
   const { candles } = getVisibleChartSlice();
   const market = activeMarket();
+
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#080e18";
+  ctx.fillStyle = "#131722";
   ctx.fillRect(0, 0, width, height);
 
-  const left = 6;
-  const right = 60;
-  const top = 6;
-  const bottom = 18;
+  const left = 8;
+  const right = 66;
+  const top = 12;
+  const bottom = 28;
   const plotW = Math.max(20, width - left - right);
   const plotH = Math.max(20, height - top - bottom);
+  const scaleX = left + plotW;
+
+  // Price scale background
+  ctx.fillStyle = "#131722";
+  ctx.fillRect(scaleX, 0, right, height);
+
+  // Axis separator
+  ctx.strokeStyle = "#2a2e39";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(scaleX + 0.5, 0);
+  ctx.lineTo(scaleX + 0.5, height);
+  ctx.stroke();
+
   if (!candles.length) {
-    ctx.fillStyle = "#8e9db2";
-    ctx.font = '10px "IBM Plex Sans", sans-serif';
-    ctx.fillText("Waiting for feed…", 12, 20);
+    ctx.fillStyle = "#787b86";
+    ctx.font = '12px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = "left";
+    ctx.fillText("Waiting for feed...", 14, 24);
+    chartNeedsRedraw = false;
     return;
   }
 
   const bounds = getChartPriceBounds(candles);
-  const priceToY = (price) => top + ((bounds.max - price) / Math.max(bounds.max - bounds.min, 0.000001)) * plotH;
-  const slot = plotW / candles.length;
-  const bodyW = Math.max(4, Math.min(18, slot * 0.72));
+  const priceRange = Math.max(bounds.max - bounds.min, 0.000001);
 
-  // grid
-  ctx.strokeStyle = "rgba(42, 58, 77, 0.55)";
-  ctx.lineWidth = 1;
-  ctx.fillStyle = "#b8cadb";
+  const priceToY = (price) =>
+    top + ((bounds.max - price) / priceRange) * plotH;
+
+  const slot = plotW / candles.length;
+  const bodyW = Math.max(1, Math.min(18, slot * 0.72));
+
+  // Horizontal price grid and labels
   ctx.font = '10px "IBM Plex Mono", monospace';
-  ctx.textAlign = "right";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  const yTicks = 5;
-  for (let i = 0; i <= yTicks; i += 1) {
+
+  const yTicks = 6;
+
+  for (let i = 0; i <= yTicks; i++) {
     const y = top + (plotH / yTicks) * i;
-    const price = bounds.max - ((bounds.max - bounds.min) / yTicks) * i;
+    const price = bounds.max - (priceRange / yTicks) * i;
+
+    ctx.strokeStyle = "#252a36";
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(left, Math.round(y) + 0.5);
-    ctx.lineTo(left + plotW, Math.round(y) + 0.5);
+    ctx.lineTo(scaleX, Math.round(y) + 0.5);
     ctx.stroke();
-    ctx.fillText(formatChartAxisPrice(price), width - 3, y);
+
+    ctx.fillStyle = "#9598a1";
+    ctx.fillText(formatChartAxisPrice(price), scaleX + 7, y);
   }
+
+  // Vertical time grid
   const xTicks = Math.min(6, Math.max(2, Math.floor(candles.length / 12)));
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.font = '9px "IBM Plex Mono", monospace';
-  for (let i = 0; i <= xTicks; i += 1) {
-    const idx = Math.min(candles.length - 1, Math.floor((candles.length - 1) * (i / xTicks)));
-    const c = candles[idx];
+
+  for (let i = 0; i <= xTicks; i++) {
+    const idx = Math.min(
+      candles.length - 1,
+      Math.floor((candles.length - 1) * (i / xTicks))
+    );
+
+    const candle = candles[idx];
     const x = left + idx * slot + slot / 2;
+
+    ctx.strokeStyle = "#202532";
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.strokeStyle = "rgba(42, 58, 77, 0.35)";
     ctx.moveTo(Math.round(x) + 0.5, top);
     ctx.lineTo(Math.round(x) + 0.5, top + plotH);
     ctx.stroke();
-    ctx.fillStyle = "#9eb3c7";
-    ctx.fillText(formatChartTimeLabel(c.startedAt, true), x, top + plotH + 4);
+
+    ctx.fillStyle = "#9598a1";
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(
+      formatChartTimeLabel(candle.startedAt, true),
+      x,
+      top + plotH + 7
+    );
   }
 
+  // Candlestick plotting area
   ctx.save();
   ctx.beginPath();
   ctx.rect(left, top, plotW, plotH);
   ctx.clip();
 
-  // candles
   candles.forEach((candle, index) => {
     if (!candle) return;
+
     const o = Number(candle.open);
     const c = Number(candle.close);
     const h = Number(candle.high);
     const l = Number(candle.low);
+
     if (![o, c, h, l].every(Number.isFinite)) return;
+
     const x = left + index * slot + slot / 2;
+
     const openY = priceToY(o);
     const closeY = priceToY(c);
     const highY = priceToY(h);
     const lowY = priceToY(l);
-    const up = c >= o;
-    const color = up ? "#17e66a" : "#ff4b52";
-    const bodyTop = Math.min(openY, closeY);
-    const bodyHeight = Math.max(1.5, Math.abs(closeY - openY));
-    const bodyBottom = bodyTop + bodyHeight;
-    const maxWickHeight = Math.max(2, Math.min(7, bodyHeight * 0.45));
-    const upperWick = Math.max(2, Math.min(maxWickHeight, bodyTop - highY));
-    const lowerWick = Math.max(2, Math.min(maxWickHeight, lowY - bodyBottom));
 
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 1;
+    const bullish = c >= o;
+    const candleColor = bullish ? "#089981" : "#F23645";
+
+    const bodyTop = Math.min(openY, closeY);
+    const bodyHeight = Math.max(1, Math.abs(closeY - openY));
+
+    // Full upper and lower wicks
+    ctx.strokeStyle = candleColor;
+    ctx.lineWidth = Math.max(1, Math.min(1.5, slot * 0.12));
     ctx.beginPath();
-    ctx.moveTo(Math.round(x) + 0.5, Math.round(bodyTop - upperWick));
-    ctx.lineTo(Math.round(x) + 0.5, Math.round(bodyBottom + lowerWick));
+    ctx.moveTo(Math.round(x) + 0.5, highY);
+    ctx.lineTo(Math.round(x) + 0.5, lowY);
     ctx.stroke();
 
-    ctx.fillRect(Math.round(x - bodyW / 2), Math.round(bodyTop), Math.max(1, Math.round(bodyW)), Math.max(1, Math.round(bodyHeight)));
+    // Candle body
+    ctx.fillStyle = candleColor;
+    ctx.fillRect(
+      Math.round(x - bodyW / 2),
+      bodyTop,
+      Math.max(1, Math.round(bodyW)),
+      bodyHeight
+    );
   });
 
-  // current price line/label
+  // Current market price
   const last = candles[candles.length - 1];
-  const rawCurrent = market ? Number(market.price) : Number(last?.close);
-  const current = Number.isFinite(rawCurrent) ? rawCurrent : Number(last?.close) || 0;
-  const y = Math.max(top + 6, Math.min(top + plotH - 6, priceToY(current)));
-  const upNow = current >= Number(last?.open || current);
-  const lineColor = upNow ? "#17e66a" : "#ff4b52";
-  ctx.strokeStyle = lineColor;
+  const rawCurrent = market ? Number(market.price) : Number(last.close);
+  const current = Number.isFinite(rawCurrent)
+    ? rawCurrent
+    : Number(last.close) || 0;
+
+  const currentY = priceToY(current);
+  const bullishNow = current >= Number(last.open || current);
+  const currentColor = bullishNow ? "#089981" : "#F23645";
+
+  // Dashed current-price line
+  ctx.strokeStyle = currentColor;
+  ctx.lineWidth = 1;
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
-  ctx.moveTo(left, y);
-  ctx.lineTo(left + plotW, y);
+  ctx.moveTo(left, currentY);
+  ctx.lineTo(scaleX, currentY);
   ctx.stroke();
   ctx.setLineDash([]);
+
   ctx.restore();
+
+  // Current-price label on the right scale
   const label = formatChartAxisPrice(current);
   ctx.font = 'bold 10px "IBM Plex Mono", monospace';
-  const labelW = Math.ceil(ctx.measureText(label).width) + 10;
-  const labelX = width - right + 1;
-  ctx.fillStyle = lineColor;
-  ctx.fillRect(labelX, y - 9, labelW, 18);
-  ctx.fillStyle = "#04150d";
-  ctx.textAlign = "left";
+
+  const labelW = Math.min(
+    right - 3,
+    Math.ceil(ctx.measureText(label).width) + 12
+  );
+
+  const labelH = 20;
+  const labelX = scaleX + 1;
+  const labelY = Math.max(
+    1,
+    Math.min(height - labelH - 1, currentY - labelH / 2)
+  );
+
+  ctx.fillStyle = currentColor;
+  ctx.fillRect(labelX, labelY, labelW, labelH);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, labelX + 5, y);
+  ctx.fillText(
+    label,
+    labelX + labelW / 2,
+    labelY + labelH / 2
+  );
 
   const overlay = $("#chart-y-axis-label");
   if (overlay) {
     overlay.textContent = "";
     overlay.style.display = "none";
   }
+
   chartNeedsRedraw = false;
 }
-
 const THEME_KEY = "nexatrade-theme";
 
 function getSavedTheme() {
