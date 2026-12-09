@@ -6850,3 +6850,37 @@ select {
   background: #172337;
   color: #cbd5e1;
 }
+
+/* =========================================
+   MOBILE AI SCANNER - OVERLAY THE CHART
+========================================= */
+
+@media (max-width: 740px) {
+
+  .ai-scan-button {
+    position: fixed !important;
+    top: 76px !important;
+    right: 18px !important;
+    z-index: 999 !important;
+  }
+
+  .ai-scanner-panel {
+    position: fixed !important;
+    top: 58px !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    width: auto !important;
+    max-width: 420px;
+    max-height: calc(100dvh - 135px) !important;
+    margin: 0 auto !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    z-index: 1000 !important;
+    box-sizing: border-box;
+  }
+
+  .ai-scanner-panel .ai-panel-content {
+    padding-bottom: 4px;
+  }
+}
