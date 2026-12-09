@@ -3027,7 +3027,7 @@ async function runAiMarketScan() {
     if (winRate) winRate.textContent = `${probability}%`;
     if (direction) direction.textContent = `${label} SIGNAL`;
     if (description) {
-      description.textContent = `${label} opportunity detected from simulated market movement.`;
+      description.textContent = `${label} opportunity detected from market movement.`;
     }
 
     if (ring) {
