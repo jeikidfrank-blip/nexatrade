@@ -762,60 +762,110 @@ function generateCandles(market) {
   const candles = [];
   const interval = getTimeframeInterval();
   const historyCount = 300;
-  const baseVol = Math.max(0.00008, (market.volatility || 0.0007) * (interval === 15000 ? 0.8 : 1.05));
   const targetPrice = Number(market.price) || 1;
-
-  let close = targetPrice * (1 + (Math.random() - 0.5) * baseVol * 2);
-  let trendDirection = 0;
-  let trendStrength = 0;
-  let trendCandlesRemaining = 0;
+  const baseVol = Math.max(
+    0.00008,
+    (market.volatility || 0.0007) * (interval === 15000 ? 0.8 : 1.05)
+  );
   const lastIntervalStart = Math.floor(Date.now() / interval) * interval;
+
+  let close = targetPrice;
+  let trendDirection = Math.random() < 0.5 ? -1 : 1;
+  let trendStrength = baseVol * 0.2;
+  let trendCandlesRemaining = 0;
+  let previousCandle = null;
 
   for (let index = 0; index < historyCount; index += 1) {
     const open = close;
+
     if (trendCandlesRemaining <= 0) {
       trendDirection = Math.random() < 0.5 ? -1 : 1;
-      trendStrength = baseVol * (0.12 + Math.random() * 0.28);
-      trendCandlesRemaining = 4 + Math.floor(Math.random() * 7);
+      trendStrength = baseVol * (0.12 + Math.random() * 0.24);
+      trendCandlesRemaining = 3 + Math.floor(Math.random() * 7);
     }
 
-    const drift = (targetPrice - open) / Math.max(targetPrice, 0.0001) * 0.06;
-    const impulse = (Math.random() - 0.5) * baseVol * 0.7;
-    const trend = trendDirection * trendStrength + ((market.change || 0) / 100) * 0.006 * baseVol;
-    close = Math.max(0.0001, open * (1 + impulse + trend + drift));
-    trendCandlesRemaining -= 1;
-
-    if (index === historyCount - 1) {
-      close = market.price;
+    if (Math.random() < 0.09) {
+      trendDirection *= -1;
+      trendStrength = baseVol * (0.14 + Math.random() * 0.2);
     }
+
+    const drift = ((targetPrice - open) / targetPrice) * 0.025;
+    const noise = (Math.random() - 0.5) * baseVol * 0.72;
+    const marketBias = (Number(market.change) || 0) * 0.000003;
+
+    let movement = trendDirection * trendStrength + noise + drift + marketBias;
+    movement = Math.max(-baseVol * 0.55, Math.min(baseVol * 0.55, movement));
+
+    close = Math.max(0.0001, open * (1 + movement));
+
+    const isDoji = Math.random() < 0.065;
+    const isEngulfing = previousCandle && Math.random() < 0.055;
+
+    if (isDoji) {
+      close = open * (1 + (Math.random() - 0.5) * baseVol * 0.07);
+    } else if (isEngulfing) {
+      const previousBody = Math.abs(previousCandle.close - previousCandle.open);
+      const direction = previousCandle.close >= previousCandle.open ? -1 : 1;
+      const bodySize = Math.min(
+        targetPrice * baseVol * 0.45,
+        Math.max(previousBody * 1.2, targetPrice * baseVol * 0.12)
+      );
+      close = open + direction * bodySize;
+    }
+
+    close = Math.max(0.0001, close);
 
     const bodyHigh = Math.max(open, close);
     const bodyLow = Math.min(open, close);
-    const body = Math.max(Math.abs(open - close), market.price * baseVol * 0.12);
-    const maxWick = Math.max(body * 0.18, market.price * baseVol * 0.06);
-    const wickUp = Math.min(maxWick, body * (0.03 + Math.random() * 0.1) + market.price * baseVol * (0.005 + Math.random() * 0.02));
-    const wickDown = Math.min(maxWick, body * (0.03 + Math.random() * 0.1) + market.price * baseVol * (0.005 + Math.random() * 0.02));
+    const bodySize = Math.abs(close - open);
 
-    candles.push({
+    const wickUp = targetPrice * baseVol * (0.025 + Math.random() * 0.09)
+      + bodySize * (0.06 + Math.random() * 0.18);
+    const wickDown = targetPrice * baseVol * (0.025 + Math.random() * 0.09)
+      + bodySize * (0.06 + Math.random() * 0.18);
+
+    const maxWick = targetPrice * baseVol * 0.22;
+
+    const candle = {
       open,
       close,
-      high: bodyHigh + wickUp,
-      low: Math.max(0.0001, bodyLow - wickDown),
+      high: bodyHigh + Math.min(wickUp, maxWick),
+      low: Math.max(0.0001, bodyLow - Math.min(wickDown, maxWick)),
       startedAt: lastIntervalStart - (historyCount - 1 - index) * interval,
-    });
+    };
+
+    candles.push(candle);
+    previousCandle = candle;
+    trendCandlesRemaining -= 1;
   }
 
+  // Align the generated history to the actual market price smoothly.
   const last = candles[candles.length - 1];
-  last.close = market.price;
-  last.high = Math.max(last.high, market.price, last.open);
-  last.low = Math.min(last.low, market.price, last.open);
+  const priceAdjustment = targetPrice - last.close;
+
+  candles.forEach((candle) => {
+    candle.open = Math.max(0.0001, candle.open + priceAdjustment);
+    candle.close = Math.max(0.0001, candle.close + priceAdjustment);
+    candle.high = Math.max(candle.open, candle.close, candle.high + priceAdjustment);
+    candle.low = Math.max(
+      0.0001,
+      Math.min(candle.open, candle.close, candle.low + priceAdjustment)
+    );
+  });
+
+  last.close = targetPrice;
+  last.high = Math.max(last.high, last.open, targetPrice);
+  last.low = Math.min(last.low, last.open, targetPrice);
 
   state.candles = candles;
   state.visibleCandles = Math.min(48, candles.length);
   state.candleOffset = 0;
   state.priceZoom = 1;
   state.priceOffset = 0;
-  if (!Number.isFinite(market.dayVolume)) market.dayVolume = 128400 + Math.random() * 9000;
+
+  if (!Number.isFinite(market.dayVolume)) {
+    market.dayVolume = 128400 + Math.random() * 9000;
+  }
 }
 
 function renderWatchlist() {
