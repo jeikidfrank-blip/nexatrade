@@ -7007,3 +7007,11 @@ select {
     min-height: 35px;
   }
 }
+
+/* Move floating AI button below account balance */
+@media (max-width: 740px) {
+  .ai-scan-button {
+    top: 285px !important;
+    right: 18px !important;
+  }
+}
