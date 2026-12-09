@@ -300,15 +300,15 @@
                 <div class="account-balance-pill" aria-label="Account balance">
                   <div class="balance-label" id="balance-label">DEMO BALANCE <span class="info-tip"
                       title="Demo funds only">i</span></div>
-                  <div class="balance-value" id="balance-value">KSh 10,000.00</div>
+                  <div class="balance-value" id="balance-value">$76.85</div>
                 </div>
               </div>
               <div class="balance-card">
                 <div class="balance-actions">
-                  <button type="button" id="balance-deposit" aria-label="Reset demo balance to KSh 10,000">Reset balance</button>
+                  <button type="button" id="balance-deposit" aria-label="Reset demo balance to $76.85">Reset balance</button>
                   <button type="button" id="balance-withdraw" hidden>Withdraw</button>
                 </div>
-                <p class="account-status" id="account-status">Demo funds · KSh 10,000 starting balance</p>
+                <p class="account-status" id="account-status">Demo funds · $76.85 starting balance</p>
               </div>
             </div>
           </section>
@@ -383,7 +383,7 @@
   </div>
   <div class="trade-result-detail">
     <span>Stake</span>
-    <strong id="result-stake">KSh 0.00</strong>
+    <strong id="result-stake">$0.00</strong>
   </div>
   <div class="trade-result-detail">
     <span>Account</span>
@@ -458,18 +458,17 @@
                   </span>
                 </button>
               </div>
-              <label class="amount-label" for="trade-amount">AMOUNT <span>KES</span></label>
-              <div class="amount-input-wrap"><span>KSh</span><input id="trade-amount" type="number" min="100" step="100"
-                  value="100" inputmode="decimal" aria-label="Trade amount in Kenya shillings" /></div>
-              <div class="amount-presets"><button data-amount="500">500</button><button
-                  data-amount="1000">1,000</button><button data-amount="5000">5,000</button><button
-                  data-amount="10000">10,000</button><button data-amount="max">Max</button></div>
+              <label class="amount-label" for="trade-amount">AMOUNT <span>USD</span></label>
+              <div class="amount-input-wrap"><span>$</span><input id="trade-amount" type="number" min="1.54" step="0.01"
+                  value="1.54" inputmode="decimal" aria-label="Trade amount in US dollars" /></div>
+              <div class="amount-presets"><button data-amount="3.84">$3.84</button><button
+                  data-amount="7.69">$7.69</button><button data-amount="38.43">$38.43</button><button
+                  data-amount="76.85">$76.85</button><button data-amount="max">Max</button></div>
               <div class="order-summary">
-                <div><span id="available-balance-label">Available demo funds</span><strong id="available-balance">KSh
-                    10,000.00</strong></div>
+                <div><span id="available-balance-label">Available demo funds</span><strong id="available-balance">$76.85</strong></div>
                 <div><span>Position size</span><strong id="estimated-position">0.021158 XAU</strong></div>
                 <div><span>Trading fees <span class="info-tip" title="No entry or exit trading fees">i</span></span><strong
-                    id="estimated-fee">KSh 0.00</strong></div>
+                    id="estimated-fee">$0.00</strong></div>
               </div>
               <div class="trade-actions">
                 <button class="trade-submit buy-submit trade-action" id="buy-trade"
@@ -585,7 +584,7 @@
               <h2>Send funds</h2>
               <div class="internal-transfer-balance">
                 <span>Available Real-Sim balance</span>
-                <strong id="internal-transfer-balance">KSh 0.00</strong>
+                <strong id="internal-transfer-balance">$0.00</strong>
               </div>
               <form id="internal-transfer-form" class="internal-transfer-form">
                 <label>
@@ -594,9 +593,9 @@
                     maxlength="24" placeholder="+254 7XX XXX XXX" required />
                 </label>
                 <label>
-                  <span>Transfer amount (KSh)</span>
+                  <span>Transfer amount (USD)</span>
                   <input id="transfer-amount" type="number" min="0.01" step="0.01" inputmode="decimal"
-                    placeholder="100.00" required />
+                    placeholder="1.00" required />
                 </label>
                 <p class="internal-transfer-error" id="internal-transfer-error" role="alert" hidden></p>
                 <button class="trade-submit buy-submit" id="submit-internal-transfer" type="submit">
@@ -658,9 +657,9 @@
         </select>
       </div>
       <div class="funds-amount-field" id="funds-amount-field">
-        <label for="funds-amount">DEMO AMOUNT IN KSH</label>
-        <div class="amount-input-wrap modal-amount"><span>KSh</span><input id="funds-amount" type="number" min="100"
-            step="100" value="1000" /></div>
+        <label for="funds-amount">DEMO AMOUNT IN USD</label>
+        <div class="amount-input-wrap modal-amount"><span>$</span><input id="funds-amount" type="number" min="0.77"
+            step="0.01" value="7.69" /></div>
       </div>
       <div class="funds-provider-field" id="funds-provider-field" hidden>
         <label for="funds-provider">PAYMENT METHOD</label>

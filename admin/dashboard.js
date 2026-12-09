@@ -36,11 +36,11 @@ function formatDate(value) {
   return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
 }
 
-function formatMoney(amount, currency = "KSh") {
+function formatMoney(amount, currency = "$") {
   const n = Number(amount);
   const safe = Number.isFinite(n) ? n : 0;
   try {
-    return new Intl.NumberFormat("en-KE", { style: "currency", currency: currency === "$" ? "USD" : "KES", maximumFractionDigits: 2 }).format(safe).replace("KES", currency === "$" ? "$" : "KSh");
+    return new Intl.NumberFormat(currency === "$" ? "en-US" : "en-KE", { style: "currency", currency: currency === "$" ? "USD" : "KES", maximumFractionDigits: 2 }).format(safe);
   } catch {
     return `${currency} ${safe.toFixed(2)}`;
   }

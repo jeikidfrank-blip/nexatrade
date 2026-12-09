@@ -15,7 +15,7 @@ const legacyMarkets = [
 const state = {
   activeMarket: "XAU",
   timeframe: "15sec",
-  balance: 10000, realTestBalance: 0,
+  balance: 76.85, realTestBalance: 0,
   realTestTransactions: [],
   realTestPositions: [],
   realTestHistory: [],
@@ -62,12 +62,13 @@ const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const marketById = (id) => markets.find((market) => market.id === id) || legacyMarkets.find((market) => market.id === id);
 const activeMarket = () => marketById(state.activeMarket);
 const amountInput = $("#trade-amount");
-const compactCurrency = new Intl.NumberFormat("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const timeframeDurations = {
   "15sec": 15_000,
   "30sec": 30_000,
   "1min": 60_000
 };
+const KES_PER_USD = 130.12;
 const MEGAPAY_STATUS_POLL_INTERVAL_MS = 12_000;
 const MEGAPAY_STATUS_MAX_POLLS = 20;
 const supabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
@@ -163,7 +164,7 @@ function formatMarketVolume(market) {
 }
 
 function money(value) {
-  return `KSh ${compactCurrency.format(value)}`;
+  return compactCurrency.format(Number(value) || 0);
 }
 
 function getErrorMessage(error, fallback) {
@@ -1128,7 +1129,7 @@ function renderAccountMode() {
   const depositButton = $("#balance-deposit");
   if (depositButton) {
     depositButton.textContent = isDemo ? "Reset balance" : "Deposit";
-    depositButton.setAttribute("aria-label", isDemo ? "Reset demo balance to KSh 10,000" : "Deposit funds");
+    depositButton.setAttribute("aria-label", isDemo ? "Reset demo balance to $76.85" : "Deposit funds");
   }
 
   $("#order-mode-description").textContent = isDemo
@@ -1639,7 +1640,7 @@ function toast(message, isError = false) {
 }
 
 
-const MIN_POSITION = 200;
+const MIN_POSITION = 1.54;
 
 function availableBalance() {
   return state.accountMode === "demo" ? state.balance : state.realTestBalance;
@@ -2241,9 +2242,9 @@ function openFundsModal(preferredAction) {
   $("#funds-amount-field").hidden = false;
   $("#funds-action-field").hidden = false;
 
-  $("#funds-amount").min = isDemo ? "0" : "0.01";
+  $("#funds-amount").min = isDemo ? "0" : "0.77";
   $("#funds-amount").step = "0.01";
-  $("#funds-amount").value = "1000";
+  $("#funds-amount").value = "7.69";
 
   const withdrawalPhone = $("#funds-withdrawal-phone");
   if (withdrawalPhone) {
@@ -2322,7 +2323,7 @@ function updateFundsActionButton() {
 
   if (action === "set") {
     button.innerHTML = 'Set demo balance <span>→</span>';
-    if (label) label.textContent = "NEW DEMO BALANCE IN KSH";
+    if (label) label.textContent = "NEW DEMO BALANCE IN USD";
     $("#funds-amount").value = Number(state.balance || 0).toFixed(2);
     setFundsCheckoutResult("", false);
     return;
@@ -2330,19 +2331,19 @@ function updateFundsActionButton() {
 
   if (action === "withdrawal") {
     button.innerHTML = 'Withdraw funds <span>→</span>';
-    if (label) label.textContent = "AMOUNT IN KSH";
+    if (label) label.textContent = "AMOUNT IN USD";
     setFundsCheckoutResult("", false);
     return;
   }
 
   if (usingExternalProvider) {
     button.innerHTML = 'Continue to payment <span>→</span>';
-    if (label) label.textContent = "AMOUNT IN KSH";
+    if (label) label.textContent = "AMOUNT IN USD";
   } else {
     button.innerHTML = isDemo
       ? 'Deposit demo funds <span>→</span>'
       : 'Deposit funds <span>→</span>';
-    if (label) label.textContent = isDemo ? "DEMO AMOUNT IN KSH" : "AMOUNT IN KSH";
+    if (label) label.textContent = isDemo ? "DEMO AMOUNT IN USD" : "AMOUNT IN USD";
   }
 }
 
@@ -2652,8 +2653,10 @@ async function submitExternalDeposit(amount, providerId) {
     "pending",
   );
 
+  const amountKes = Math.round(amount * KES_PER_USD * 100) / 100;
+
   const result = await api.createCheckout(providerId, {
-    amount: amount,
+    amount: amountKes,
     currency: "KES",
     reference: reference,
     msisdn: msisdn,
@@ -2683,7 +2686,7 @@ async function submitExternalDeposit(amount, providerId) {
     transactionRequestId: transactionRequestId,
     reference: ref,
     email: email || "",
-    amount: amount,
+    amount: amountKes,
   };
   startMegapayStatusPolling();
 
@@ -2700,7 +2703,7 @@ async function submitDemoFunds() {
   const action = $("#funds-action").value;
   const amount = Number($("#funds-amount").value);
   const isSet = isDemo && action === "set";
-  const minimum = isSet ? 0 : action === "withdrawal" ? 600 : 100;
+  const minimum = isSet ? 0 : action === "withdrawal" ? 4.62 : 0.77;
   const providerId = $("#funds-provider") ? $("#funds-provider").value : "";
   const useExternalProvider = !isDemo && action === "deposit" && providerId && providerId !== "instant";
 
@@ -2892,7 +2895,7 @@ async function resetDemoBalance() {
   const button = $("#balance-deposit");
   if (button) button.disabled = true;
   try {
-    const { error } = await supabaseClient.rpc("demo_set_balance", { p_balance: 10000 });
+    const { error } = await supabaseClient.rpc("demo_set_balance", { p_balance: 76.85 });
     if (error) throw error;
 
     state.balance = await loadDemoBalance();
@@ -3450,7 +3453,7 @@ function resetUserDemoState() {
   state.pendingMegapayDeposit = null;
   state.tradeResultTimeout = null;
   state.userId = null;
-  state.balance = 10000;
+  state.balance = 76.85;
   state.realTestBalance = 0;
   state.realTestTransactions = [];
   state.realTestPositions = [];
