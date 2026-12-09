@@ -2921,15 +2921,96 @@ async function resetDemoBalance() {
 }
 
 
+
 function resetAiScanSignal() {
   const button = $("#ai-scan-button");
   if (!button) return;
-  const status = button.querySelector(".ai-scan-status");
-  if (status) status.textContent = "Scan market";
-  else button.textContent = "AI";
+
   button.classList.remove("is-buy", "is-sell", "is-scanning");
-  button.title = "AI scanner (optional): scans simulated market and suggests a buy or sell entry with win-rate probability";
-  button.setAttribute("aria-label", "AI scanner: scan simulated market for entry");
+  button.title = "Open AI Market Scanner";
+  button.setAttribute("aria-label", "Open AI Market Scanner");
+}
+
+async function runAiMarketScan() {
+  const button = $("#ai-scan-button");
+  if (!button || button.disabled) return;
+
+  const winRate = $("#ai-win-rate");
+  const direction = $("#ai-signal-direction");
+  const description = $("#ai-signal-description");
+  const ring = $("#ai-probability-ring");
+  const alert = $("#ai-scan-alert");
+  const alertText = alert?.querySelector("p");
+  const buySignal = $("#ai-buy-signal");
+  const sellSignal = $("#ai-sell-signal");
+  const scanAgain = $("#ai-scan-again");
+
+  button.classList.add("is-scanning");
+  button.disabled = true;
+
+  if (scanAgain) {
+    scanAgain.disabled = true;
+    scanAgain.textContent = "ANALYZING...";
+  }
+
+  if (direction) direction.textContent = "ANALYZING";
+  if (description) description.textContent = "AI is studying recent market movements...";
+  if (winRate) winRate.textContent = "--%";
+  if (alertText) alertText.textContent = "Analyzing market momentum and candle direction...";
+
+  if (buySignal) buySignal.classList.remove("active");
+  if (sellSignal) sellSignal.classList.remove("active");
+
+  if (ring) {
+    ring.style.background = "conic-gradient(#0ea5e9 0deg, #1e293b 0deg)";
+  }
+
+  try {
+    await new Promise((resolve) => window.setTimeout(resolve, 3000));
+
+    const { signal } = scanSimulatedMarketEntry();
+    const probability = Math.floor(Math.random() * 40) + 61;
+    const label = signal === "buy" ? "BUY" : "SELL";
+    const market = activeMarket();
+    const percentage = probability * 3.6;
+
+    if (winRate) winRate.textContent = `${probability}%`;
+    if (direction) direction.textContent = `${label} SIGNAL`;
+    if (description) {
+      description.textContent = `${label} opportunity detected from simulated market movement.`;
+    }
+
+    if (ring) {
+      ring.style.background =
+        `conic-gradient(#0ea5e9 ${percentage}deg, #1e293b ${percentage}deg)`;
+    }
+
+    if (buySignal) buySignal.classList.toggle("active", signal === "buy");
+    if (sellSignal) sellSignal.classList.toggle("active", signal === "sell");
+
+    if (alertText) {
+      alertText.textContent =
+        `AI analysis complete. ${label} signal detected with ${probability}% estimated win-rate probability.`;
+    }
+
+    const marketSymbol = $("#ai-market-symbol");
+    const marketStat = $("#ai-stat-market");
+
+    if (marketSymbol) marketSymbol.textContent = market?.symbol || "XAUUSD";
+    if (marketStat) marketStat.textContent = market?.symbol || "XAUUSD";
+
+    button.classList.toggle("is-buy", signal === "buy");
+    button.classList.toggle("is-sell", signal === "sell");
+    button.title = `${label} signal detected. ${probability}% estimated win rate.`;
+  } finally {
+    button.classList.remove("is-scanning");
+    button.disabled = false;
+
+    if (scanAgain) {
+      scanAgain.disabled = false;
+      scanAgain.textContent = "✦ SCAN AGAIN";
+    }
+  }
 }
 
 function scanSimulatedMarketEntry() {
@@ -2955,33 +3036,7 @@ function scanSimulatedMarketEntry() {
   return { signal };
 }
 
-async function runAiMarketScan() {
-  const button = $("#ai-scan-button");
-  if (!button || button.disabled) return;
-  const status = button.querySelector(".ai-scan-status");
-  button.classList.add("is-scanning");
-  button.classList.remove("is-buy", "is-sell");
-  if (status) status.textContent = "Scanning market...";
-  else button.textContent = "Scanning...";
-  button.title = "AI scanner (optional): scanning simulated market...";
-  button.setAttribute("aria-label", "AI scanner is scanning simulated market");
-  button.disabled = true;
-  try {
-    await new Promise((resolve) => window.setTimeout(resolve, 3000));
-    const { signal } = scanSimulatedMarketEntry();
-    const probability = Math.floor(Math.random() * 40) + 61; // 61-100
-    const label = signal === "buy" ? "BUY" : "SELL";
-    if (status) status.textContent = `${label} signal · ${probability}% win`;
-    else button.textContent = `AI ${label} ${probability}%`;
-    button.classList.toggle("is-buy", signal === "buy");
-    button.classList.toggle("is-sell", signal === "sell");
-    button.title = `AI scanner (optional): simulated market scan suggests ${label} with ${probability}% win-rate probability. Click to scan again.`;
-    button.setAttribute("aria-label", `AI scanner suggests ${label} with ${probability}% win-rate probability. Optional. Click to scan again.`);
-  } finally {
-    button.classList.remove("is-scanning");
-    button.disabled = false;
-  }
-}
+
 
 function initialize() {
   state.timeframe = "15sec";
@@ -3187,8 +3242,39 @@ function initialize() {
       }
     });
   });
+
   const aiScanButton = $("#ai-scan-button");
-  if (aiScanButton) aiScanButton.addEventListener("click", runAiMarketScan);
+  const aiScannerPanel = $("#ai-scanner-panel");
+
+  function toggleAiScanner(open) {
+    if (!aiScannerPanel) return;
+
+    const shouldOpen = typeof open === "boolean"
+      ? open
+      : aiScannerPanel.hidden;
+
+    aiScannerPanel.hidden = !shouldOpen;
+
+    if (aiScanButton) {
+      aiScanButton.setAttribute("aria-expanded", String(shouldOpen));
+    }
+  }
+
+  if (aiScanButton) {
+    aiScanButton.addEventListener("click", () => toggleAiScanner());
+  }
+
+  $("#ai-panel-close")?.addEventListener("click", () => toggleAiScanner(false));
+  $("#ai-panel-dismiss")?.addEventListener("click", () => toggleAiScanner(false));
+
+  $("#ai-scan-again")?.addEventListener("click", runAiMarketScan);
+
+  $$("[data-ai-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      $$("[data-ai-tab]").forEach((item) => item.classList.remove("active"));
+      tab.classList.add("active");
+    });
+  });
   $("#dismiss-trade-result").addEventListener("click", dismissTradeResult);
   $("#continue-trading-button").addEventListener("click", dismissTradeResult);
 

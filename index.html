@@ -220,8 +220,8 @@
         </div>
 
         <div class="sidebar-label watchlist-label">
-          <button type="button" class="watchlist-toggle" id="watchlist-toggle"
-            aria-controls="watchlist" aria-expanded="true">
+          <button type="button" class="watchlist-toggle" id="watchlist-toggle" aria-controls="watchlist"
+            aria-expanded="true">
             <span>WATCHLIST</span>
             <span class="watchlist-toggle-icon" aria-hidden="true">⌄</span>
           </button>
@@ -230,16 +230,16 @@
         </div>
         <div class="watchlist" id="watchlist"></div>
 
-              <button class="nav-link" id="enable-phone-notifications" type="button">
-                Enable Phone Notifications
-              </button>
-              <button class="nav-link" id="pair-messages-app" type="button">
-                Pair Messages App
-              </button>
+        <button class="nav-link" id="enable-phone-notifications" type="button">
+          Enable Phone Notifications
+        </button>
+        <button class="nav-link" id="pair-messages-app" type="button">
+          Pair Messages App
+        </button>
 
-              <button class="nav-link" id="sign-out" type="button">
-                Sign out
-              </button>
+        <button class="nav-link" id="sign-out" type="button">
+          Sign out
+        </button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -305,7 +305,8 @@
               </div>
               <div class="balance-card">
                 <div class="balance-actions">
-                  <button type="button" id="balance-deposit" aria-label="Reset demo balance to $76.85">Reset balance</button>
+                  <button type="button" id="balance-deposit" aria-label="Reset demo balance to $76.85">Reset
+                    balance</button>
                   <button type="button" id="balance-withdraw" hidden>Withdraw</button>
                 </div>
                 <p class="account-status" id="account-status">Demo funds · $76.85 starting balance</p>
@@ -372,29 +373,28 @@
                         aria-label="Dismiss trade result">×</button>
                     </div>
                     <strong class="result-outcome-amount" id="result-outcome-amount" hidden></strong>
-<div class="trade-result-details" id="trade-result-details" hidden>
-  <div class="trade-result-detail">
-    <span>Type</span>
-    <strong id="result-type">BUY</strong>
-  </div>
-  <div class="trade-result-detail">
-    <span>Asset</span>
-    <strong id="result-asset">Gold</strong>
-  </div>
-  <div class="trade-result-detail">
-    <span>Stake</span>
-    <strong id="result-stake">$0.00</strong>
-  </div>
-  <div class="trade-result-detail">
-    <span>Account</span>
-    <strong id="result-account">Demo</strong>
-  </div>
-</div>
+                    <div class="trade-result-details" id="trade-result-details" hidden>
+                      <div class="trade-result-detail">
+                        <span>Type</span>
+                        <strong id="result-type">BUY</strong>
+                      </div>
+                      <div class="trade-result-detail">
+                        <span>Asset</span>
+                        <strong id="result-asset">Gold</strong>
+                      </div>
+                      <div class="trade-result-detail">
+                        <span>Stake</span>
+                        <strong id="result-stake">$0.00</strong>
+                      </div>
+                      <div class="trade-result-detail">
+                        <span>Account</span>
+                        <strong id="result-account">Demo</strong>
+                      </div>
+                    </div>
 
-<button type="button" class="continue-trading-button"
-  id="continue-trading-button" hidden>
-  Continue Trading
-</button>
+                    <button type="button" class="continue-trading-button" id="continue-trading-button" hidden>
+                      Continue Trading
+                    </button>
                     <p class="result-notice-message" id="result-notice-message" hidden></p>
 
                     <div class="withdrawal-confirmation" id="withdrawal-confirmation" hidden>
@@ -431,32 +431,76 @@
               <div class="order-market-label">MARKET <span>Market order <span class="market-order-dot"></span></span>
               </div>
               <div class="order-instrument">
-                <button type="button" class="ai-scan-button" id="ai-scan-button"
-                  title="AI scanner (optional): scans simulated market and suggests a buy or sell entry with win-rate probability"
-                  aria-label="AI scanner: scan simulated market for entry">
-                  <span class="ai-logo" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <rect x="2.5" y="2.5" width="19" height="19" rx="6" fill="url(#ai-scan-logo-bg)" />
-                      <path
-                        d="M12 6.2v2.1M12 15.7v2.1M6.2 12h2.1M15.7 12h2.1M8.1 8.1l1.5 1.5M14.4 14.4l1.5 1.5M15.9 8.1l-1.5 1.5M9.6 14.4l-1.5 1.5"
-                        stroke="rgba(255,255,255,.55)" stroke-width="1.2" stroke-linecap="round" />
-                      <circle cx="12" cy="12" r="3.25" fill="#08111f" stroke="#7dd3fc" stroke-width="1.2" />
-                      <path d="M10.55 13.45 12 9.7l1.45 3.75M11.05 12.45h1.9" stroke="#e0f2fe" stroke-width="1.15"
-                        stroke-linecap="round" stroke-linejoin="round" />
-                      <defs>
-                        <linearGradient id="ai-scan-logo-bg" x1="4" y1="4" x2="20" y2="20"
-                          gradientUnits="userSpaceOnUse">
-                          <stop stop-color="#2563eb" />
-                          <stop offset="1" stop-color="#06b6d4" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                  </span>
-                  <span class="ai-scan-copy">
-                    <span class="ai-scan-title">AI Scanner</span>
-                    <span class="ai-scan-status">Scan market</span>
-                  </span>
+                <button type="button" class="ai-scan-button" id="ai-scan-button" title="Open AI Market Scanner"
+                  aria-label="Open AI Market Scanner" aria-expanded="false">
+                  <span class="ai-scan-orbit"></span>
+                  <span class="ai-scan-icon">✦</span>
+                  <span class="ai-scan-pulse"></span>
                 </button>
+
+                <div class="ai-scanner-panel" id="ai-scanner-panel" hidden>
+                  <div class="ai-panel-header">
+                    <div class="ai-panel-brand">
+                      <span class="ai-panel-symbol">✦</span>
+                      <div>
+                        <strong>NEXA AI SCANNER</strong>
+                        <small>Intelligent market analysis</small>
+                      </div>
+                    </div>
+                    <button type="button" class="ai-panel-close" id="ai-panel-close"
+                      aria-label="Close scanner">×</button>
+                  </div>
+
+                  <div class="ai-panel-tabs">
+                    <button class="active" data-ai-tab="scanner">Scanner</button>
+                    <button data-ai-tab="signals">Signals</button>
+                    <button data-ai-tab="analysis">Analysis</button>
+                    <button data-ai-tab="settings">Settings</button>
+                  </div>
+
+                  <div class="ai-panel-content">
+                    <div class="ai-market-status">
+                      <span class="ai-status-dot"></span>
+                      MARKET ANALYSIS
+                      <span id="ai-market-symbol">XAUUSD</span>
+                    </div>
+
+                    <div class="ai-probability-area">
+                      <div class="ai-probability-ring" id="ai-probability-ring">
+                        <div>
+                          <strong id="ai-win-rate">--%</strong>
+                          <small>WIN RATE</small>
+                        </div>
+                      </div>
+                      <div class="ai-signal-details">
+                        <small>AI MARKET SIGNAL</small>
+                        <strong id="ai-signal-direction">WAITING</strong>
+                        <span id="ai-signal-description">Scan the market to find an opportunity.</span>
+                      </div>
+                    </div>
+
+                    <div class="ai-direction-options">
+                      <div class="ai-direction-buy" id="ai-buy-signal">BUY</div>
+                      <div class="ai-direction-sell" id="ai-sell-signal">SELL</div>
+                    </div>
+
+                    <div class="ai-analysis-stats">
+                      <div><small>Market</small><strong id="ai-stat-market">XAUUSD</strong></div>
+                      <div><small>Timeframe</small><strong>15 SEC</strong></div>
+                      <div><small>Strategy</small><strong>AI TREND</strong></div>
+                    </div>
+
+                    <div class="ai-scan-alert" id="ai-scan-alert">
+                      <span>✦</span>
+                      <p>Ready to analyze market movement.</p>
+                    </div>
+
+                    <div class="ai-panel-actions">
+                      <button type="button" id="ai-scan-again">✦ SCAN MARKET</button>
+                      <button type="button" id="ai-panel-dismiss">CLOSE</button>
+                    </div>
+                  </div>
+                </div>
               </div>
               <label class="amount-label" for="trade-amount">AMOUNT <span>USD</span></label>
               <div class="amount-input-wrap"><span>$</span><input id="trade-amount" type="number" min="1.54" step="0.01"
@@ -465,10 +509,12 @@
                   data-amount="7.69">$7.69</button><button data-amount="38.43">$38.43</button><button
                   data-amount="76.85">$76.85</button><button data-amount="max">Max</button></div>
               <div class="order-summary">
-                <div><span id="available-balance-label">Available demo funds</span><strong id="available-balance">$76.85</strong></div>
+                <div><span id="available-balance-label">Available demo funds</span><strong
+                    id="available-balance">$76.85</strong></div>
                 <div><span>Position size</span><strong id="estimated-position">0.021158 XAU</strong></div>
-                <div><span>Trading fees <span class="info-tip" title="No entry or exit trading fees">i</span></span><strong
-                    id="estimated-fee">$0.00</strong></div>
+                <div><span>Trading fees <span class="info-tip"
+                      title="No entry or exit trading fees">i</span></span><strong id="estimated-fee">$0.00</strong>
+                </div>
               </div>
               <div class="trade-actions">
                 <button class="trade-submit buy-submit trade-action" id="buy-trade"
@@ -589,8 +635,8 @@
               <form id="internal-transfer-form" class="internal-transfer-form">
                 <label>
                   <span>Recipient's registered phone number</span>
-                  <input id="transfer-recipient-identifier" type="tel" inputmode="tel" autocomplete="tel"
-                    maxlength="24" placeholder="+254 7XX XXX XXX" required />
+                  <input id="transfer-recipient-identifier" type="tel" inputmode="tel" autocomplete="tel" maxlength="24"
+                    placeholder="+254 7XX XXX XXX" required />
                 </label>
                 <label>
                   <span>Transfer amount (USD)</span>
@@ -604,7 +650,8 @@
               </form>
             </section>
             <section class="panel transfer-safety-panel" aria-label="Transfer information">
-              <p>Transfers are final after confirmation. Only registered accounts with a Real-Sim account can receive funds.</p>
+              <p>Transfers are final after confirmation. Only registered accounts with a Real-Sim account can receive
+                funds.</p>
             </section>
           </div>
         </section>
@@ -615,32 +662,32 @@
   </div>
 
   <div class="promotions-overlay" id="promotions-overlay" hidden>
-  <section class="promotions-card" role="dialog" aria-modal="true" aria-labelledby="promotions-title">
-    <button type="button" class="promotions-close" id="close-promotions" aria-label="Close promotions">×</button>
-    <div class="promotions-content">
-      <div class="promotions-gift">🎁</div>
-      <p class="promotions-eyebrow">NEXATRADE SPECIAL OFFER</p>
-      <h1 id="promotions-title">Festive Trading Celebration</h1>
-      <p class="promotions-description">
-        Celebrate with NexaTrade! Your special promotional period is running.
-        Don't miss the opportunity to participate.
-      </p>
-      <div class="promotions-countdown">
-        <p>TIME REMAINING</p>
-        <div class="countdown-units">
-          <div><strong id="promotion-days">30</strong><span>Days</span></div>
-          <div><strong id="promotion-hours">00</strong><span>Hours</span></div>
-          <div><strong id="promotion-minutes">00</strong><span>Minutes</span></div>
-          <div><strong id="promotion-seconds">00</strong><span>Seconds</span></div>
+    <section class="promotions-card" role="dialog" aria-modal="true" aria-labelledby="promotions-title">
+      <button type="button" class="promotions-close" id="close-promotions" aria-label="Close promotions">×</button>
+      <div class="promotions-content">
+        <div class="promotions-gift">🎁</div>
+        <p class="promotions-eyebrow">NEXATRADE SPECIAL OFFER</p>
+        <h1 id="promotions-title">Festive Trading Celebration</h1>
+        <p class="promotions-description">
+          Celebrate with NexaTrade! Your special promotional period is running.
+          Don't miss the opportunity to participate.
+        </p>
+        <div class="promotions-countdown">
+          <p>TIME REMAINING</p>
+          <div class="countdown-units">
+            <div><strong id="promotion-days">30</strong><span>Days</span></div>
+            <div><strong id="promotion-hours">00</strong><span>Hours</span></div>
+            <div><strong id="promotion-minutes">00</strong><span>Minutes</span></div>
+            <div><strong id="promotion-seconds">00</strong><span>Seconds</span></div>
+          </div>
         </div>
+        <button type="button" class="promotions-deposit" id="promotion-deposit">
+          Deposit Funds <span>→</span>
+        </button>
+        <p class="promotions-note">Your account and existing transactions remain unchanged.</p>
       </div>
-      <button type="button" class="promotions-deposit" id="promotion-deposit">
-        Deposit Funds <span>→</span>
-      </button>
-      <p class="promotions-note">Your account and existing transactions remain unchanged.</p>
-    </div>
-  </section>
-</div>
+    </section>
+  </div>
   <button type="button" class="menu-backdrop" id="menu-backdrop" aria-label="Close navigation menu" hidden></button>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
   <div class="modal-backdrop" id="funds-modal" hidden>
@@ -682,10 +729,10 @@
         <input type="hidden" id="withdrawal-method" value="mpesa" />
 
         <div class="withdrawal-method-buttons">
-          <button type="button" class="withdrawal-method-button selected"
-            data-withdrawal-method="mpesa" aria-pressed="true">M-Pesa</button>
-          <button type="button" class="withdrawal-method-button"
-            data-withdrawal-method="bank" aria-pressed="false">Bank Account</button>
+          <button type="button" class="withdrawal-method-button selected" data-withdrawal-method="mpesa"
+            aria-pressed="true">M-Pesa</button>
+          <button type="button" class="withdrawal-method-button" data-withdrawal-method="bank" aria-pressed="false">Bank
+            Account</button>
         </div>
 
         <div id="funds-withdrawal-mpesa-details">
@@ -693,7 +740,8 @@
             <label for="funds-withdrawal-phone">M-PESA PHONE NUMBER</label>
             <div class="amount-input-wrap modal-amount"><span>+254</span><input id="funds-withdrawal-phone" type="tel"
                 inputmode="tel" autocomplete="tel" placeholder="0712345678" /></div>
-            <p class="funds-provider-note">This number is added from your sign-up details. You can edit it before withdrawing.</p>
+            <p class="funds-provider-note">This number is added from your sign-up details. You can edit it before
+              withdrawing.</p>
           </div>
         </div>
 
@@ -738,16 +786,16 @@
           <div class="funds-amount-field">
             <label for="funds-withdrawal-account-name">ACCOUNT HOLDER NAME</label>
             <div class="amount-input-wrap modal-amount">
-              <input id="funds-withdrawal-account-name" type="text"
-                autocomplete="name" maxlength="80" placeholder="Name on bank account" />
+              <input id="funds-withdrawal-account-name" type="text" autocomplete="name" maxlength="80"
+                placeholder="Name on bank account" />
             </div>
           </div>
 
           <div class="funds-amount-field">
             <label for="funds-withdrawal-account-number">ACCOUNT NUMBER</label>
             <div class="amount-input-wrap modal-amount">
-              <input id="funds-withdrawal-account-number" type="text"
-                inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Enter account number" />
+              <input id="funds-withdrawal-account-number" type="text" inputmode="numeric" autocomplete="off"
+                maxlength="20" placeholder="Enter account number" />
             </div>
           </div>
         </div>
