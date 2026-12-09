@@ -6884,3 +6884,126 @@ select {
     padding-bottom: 4px;
   }
 }
+
+/* =========================================
+   AI SCANNER - BALANCE AND TRADE SAFE SPACE
+========================================= */
+
+@media (max-width: 740px) {
+
+  .ai-scanner-panel {
+    position: fixed !important;
+    top: clamp(235px, 21vh, 315px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    width: auto !important;
+    max-width: 420px !important;
+    max-height: calc(100dvh - 430px) !important;
+    margin: 0 auto !important;
+    padding: 13px !important;
+    transform: scale(.90);
+    transform-origin: top center;
+    overflow-y: auto !important;
+    z-index: 1000 !important;
+  }
+
+  .ai-probability-area {
+    gap: 12px;
+    margin: 14px 0;
+  }
+
+  .ai-probability-ring {
+    width: 94px;
+    height: 94px;
+    flex-basis: 94px;
+  }
+
+  .ai-analysis-stats {
+    margin-top: 10px;
+  }
+
+  .ai-scan-alert {
+    margin-top: 10px;
+    padding: 8px;
+  }
+
+  .ai-panel-actions {
+    margin-top: 10px;
+  }
+}
+
+/* =========================================
+   AI SCANNER - FULL PANEL, NO INNER SCROLL
+========================================= */
+
+@media (max-width: 740px) {
+
+  .ai-scanner-panel {
+    position: fixed !important;
+    top: clamp(230px, 22vh, 300px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    width: auto !important;
+    max-width: 420px !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 11px !important;
+    margin: 0 auto !important;
+    overflow: visible !important;
+    transform: scale(.82) !important;
+    transform-origin: top center !important;
+    box-sizing: border-box;
+    z-index: 1000 !important;
+  }
+
+  .ai-panel-tabs {
+    margin: 11px 0;
+    padding-bottom: 7px;
+  }
+
+  .ai-probability-area {
+    gap: 10px;
+    margin: 11px 0;
+  }
+
+  .ai-probability-ring {
+    width: 82px;
+    height: 82px;
+    flex-basis: 82px;
+  }
+
+  .ai-probability-ring::before {
+    inset: 6px;
+  }
+
+  .ai-probability-ring strong {
+    font-size: 21px;
+  }
+
+  .ai-direction-options>div {
+    padding: 8px;
+  }
+
+  .ai-analysis-stats {
+    margin-top: 9px;
+  }
+
+  .ai-analysis-stats>div {
+    padding: 7px 5px;
+  }
+
+  .ai-scan-alert {
+    margin-top: 9px;
+    padding: 7px;
+  }
+
+  .ai-panel-actions {
+    margin-top: 9px;
+  }
+
+  .ai-panel-actions button {
+    min-height: 35px;
+  }
+}
