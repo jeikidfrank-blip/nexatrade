@@ -76,9 +76,9 @@ const KES_PER_USD = 130.12;
 const DISPLAY_CURRENCY_STORAGE_KEY = "nexatrade-display-currency";
 let displayCurrency = (() => {
   try {
-    return localStorage.getItem(DISPLAY_CURRENCY_STORAGE_KEY) === "KES" ? "KES" : "USD";
+    return localStorage.getItem(DISPLAY_CURRENCY_STORAGE_KEY) === "USD" ? "USD" : "KES";
   } catch (_) {
-    return "USD";
+    return "KES";
   }
 })();
 const kesCurrencyFormatter = new Intl.NumberFormat("en-KE", {
