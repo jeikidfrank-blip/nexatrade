@@ -454,7 +454,7 @@
                   <div class="ai-panel-tabs">
                     <button class="active" data-ai-tab="scanner">Scanner</button>
                     <button data-ai-tab="signals">Signals</button>
-                    <button data-ai-tab="analysis">Analysis</button>
+                    <button type="button" data-ai-tab="position">Position</button>
                     <button data-ai-tab="settings">Settings</button>
                   </div>
 
@@ -497,8 +497,75 @@
 
                     <div class="ai-panel-actions">
                       <button type="button" id="ai-scan-again">✦ SCAN MARKET</button>
+                      <button type="button" id="ai-auto-trade-toggle" aria-expanded="false">AUTO TRADE</button>
                       <button type="button" id="ai-panel-dismiss">CLOSE</button>
                     </div>
+
+                    <section class="ai-auto-trade-panel" id="ai-auto-trade-panel" hidden
+                      aria-label="AI automatic trading settings">
+                      <div class="ai-auto-trade-heading">
+                        <div>
+                          <strong>AI AUTO TRADE</strong>
+                          <small>Uses the existing NexaTrade trade execution and settlement rules.</small>
+                        </div>
+                        <span class="ai-auto-trade-badge">AUTO</span>
+                      </div>
+
+                      <div class="ai-auto-trade-fields">
+                        <label>
+                          <span>PROFIT TARGET (USD)</span>
+                          <input id="ai-auto-profit-target" type="number" min="0.01" step="0.01"
+                            inputmode="decimal" placeholder="Optional" />
+                        </label>
+                        <label>
+                          <span>STOP LOSS (USD)</span>
+                          <input id="ai-auto-stop-loss" type="number" min="0.01" step="0.01"
+                            inputmode="decimal" placeholder="Optional" />
+                        </label>
+                      </div>
+
+                      <p class="ai-auto-trade-rule" id="ai-auto-trade-rule">
+                        No targets set: Auto Trade will stop after 6 completed trades.
+                      </p>
+
+                      <div class="ai-auto-trade-stats">
+                        <div><small>TRADES</small><strong id="ai-auto-trade-count">0 / 6</strong></div>
+                        <div><small>SESSION P&amp;L</small><strong id="ai-auto-trade-pnl">$0.00</strong></div>
+                      </div>
+
+                      <div class="ai-auto-trade-status" id="ai-auto-trade-status" role="status" aria-live="polite">
+                        Ready to start.
+                      </div>
+
+                      <div class="ai-auto-trade-actions">
+                        <button type="button" id="ai-auto-trade-start">▶ START AUTO TRADE</button>
+                        <button type="button" id="ai-auto-trade-stop" disabled>■ STOP</button>
+                      </div>
+                    </section>
+
+                    <section class="ai-position-view" id="ai-position-view" hidden>
+                      <div class="ai-position-heading">
+                        <strong>AUTO TRADE POSITIONS</strong>
+                        <span id="ai-position-total">0 TRADES</span>
+                      </div>
+                      <div class="ai-position-table-wrap">
+                        <table class="ai-position-table">
+                          <thead>
+                            <tr>
+                              <th>No.</th>
+                              <th>Trade Type</th>
+                              <th>Result</th>
+                              <th>P&amp;L</th>
+                            </tr>
+                          </thead>
+                          <tbody id="ai-position-rows">
+                            <tr>
+                              <td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
                   </div>
                 </div>
               </div>

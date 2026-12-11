@@ -63,6 +63,10 @@ const marketById = (id) => markets.find((market) => market.id === id) || legacyM
 const activeMarket = () => marketById(state.activeMarket);
 const amountInput = $("#trade-amount");
 const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// AI Auto Trade is additive and routes every order through the existing placeTrade() flow.
+let aiAutoTradeSession = null;
+let aiAutoTradeAudioContext = null;
+
 const timeframeDurations = {
   "15sec": 15_000,
   "30sec": 30_000,
@@ -1709,8 +1713,9 @@ function friendlyTradeError(message) {
   return message;
 }
 
-async function placeTrade(side) {
+async function placeTrade(side, options = {}) {
   if (state.isSubmittingTrade) return;
+  if (aiAutoTradeSession?.active && !options.fromAuto) return;
 
   const isDemo = state.accountMode === "demo";
   const amount = Number(amountInput.value);
@@ -1850,6 +1855,8 @@ async function placeTrade(side) {
     renderAccountMode();
     toast(notification, notificationIsError);
   }
+
+  return resultDisplay;
 }
 
 async function closePosition(id) {
@@ -3088,6 +3095,327 @@ function scanSimulatedMarketEntry() {
 
 
 
+
+function prepareAiAutoTradeAudio() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!aiAutoTradeAudioContext) aiAutoTradeAudioContext = new AudioContextClass();
+    if (aiAutoTradeAudioContext.state === "suspended") {
+      aiAutoTradeAudioContext.resume().catch(() => {});
+    }
+  } catch (error) {
+    console.warn("Auto Trade audio is unavailable:", error);
+  }
+}
+
+function playAiAutoTradeSound(outcome) {
+  const context = aiAutoTradeAudioContext;
+  if (!context || context.state !== "running") return;
+
+  const now = context.currentTime;
+  const isWin = outcome === "win";
+  const notes = isWin
+    ? [{ frequency: 523.25, at: 0, duration: 0.13 }, { frequency: 659.25, at: 0.14, duration: 0.13 }, { frequency: 783.99, at: 0.28, duration: 0.2 }]
+    : [{ frequency: 392, at: 0, duration: 0.18 }, { frequency: 293.66, at: 0.2, duration: 0.24 }];
+
+  notes.forEach((note) => {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = isWin ? "sine" : "triangle";
+    oscillator.frequency.setValueAtTime(note.frequency, now + note.at);
+    gain.gain.setValueAtTime(0.0001, now + note.at);
+    gain.gain.exponentialRampToValueAtTime(isWin ? 0.12 : 0.10, now + note.at + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + note.at + note.duration);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now + note.at);
+    oscillator.stop(now + note.at + note.duration + 0.02);
+  });
+}
+
+function renderAiAutoTradePositions() {
+  const body = $("#ai-position-rows");
+  const total = $("#ai-position-total");
+  if (!body) return;
+
+  const rows = aiAutoTradeSession?.positionRows || [];
+
+  if (total) total.textContent = `${rows.length} TRADES`;
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map((record) => {
+    const side = record.side === "buy" ? "BUY" : "SELL";
+    const sideClass = record.side === "buy" ? "position-buy" : "position-sell";
+    const resultClass = record.status === "WON"
+      ? "position-won"
+      : record.status === "LOST"
+        ? "position-lost"
+        : "position-pending";
+
+    const pnlText = record.pnl === null
+      ? "—"
+      : `${record.pnl >= 0 ? "+" : "−"}${money(Math.abs(record.pnl))}`;
+
+    return `<tr>
+      <td>${record.number}</td>
+      <td class="${sideClass}">${side}</td>
+      <td class="${resultClass}">${record.status}</td>
+      <td>${pnlText}</td>
+    </tr>`;
+  }).join("");
+}
+
+function updateAiAutoTradeDisplay(message) {
+  const session = aiAutoTradeSession;
+  const count = $("#ai-auto-trade-count");
+  const pnl = $("#ai-auto-trade-pnl");
+  const status = $("#ai-auto-trade-status");
+  const start = $("#ai-auto-trade-start");
+  const stop = $("#ai-auto-trade-stop");
+  const rule = $("#ai-auto-trade-rule");
+
+  if (count) {
+    count.textContent = session
+      ? `${session.trades} / ${session.hasTargets ? "∞" : "6"}`
+      : "0 / 6";
+  }
+  if (pnl) {
+    pnl.textContent = money(session ? session.netPnl : 0);
+    pnl.classList.toggle("is-positive", Boolean(session && session.netPnl > 0));
+    pnl.classList.toggle("is-negative", Boolean(session && session.netPnl < 0));
+  }
+  if (status && message) status.textContent = message;
+  if (start) start.disabled = Boolean(session && session.active);
+  if (stop) stop.disabled = !(session && session.active);
+  if (rule && session) {
+    const targets = [];
+    if (session.profitTarget > 0) targets.push(`profit target ${money(session.profitTarget)}`);
+    if (session.stopLoss > 0) targets.push(`stop loss ${money(session.stopLoss)}`);
+    rule.textContent = session.hasTargets
+      ? `Trading continues until ${targets.join(" or ")} is reached.`
+      : "No targets set: Auto Trade will stop after 6 completed trades.";
+  }
+}
+
+function setAiAutoTradeControlsLocked(locked) {
+  const controls = [
+    $("#trade-amount"),
+    $("#market-select"),
+    $("#buy-trade"),
+    $("#sell-trade"),
+    ...$$(".account-tab"),
+    ...$$("#trade-view .amount-presets button"),
+  ].filter(Boolean);
+
+  if (locked) {
+    aiAutoTradeSession.previousControlStates = controls.map((control) => ({
+      control,
+      disabled: control.disabled,
+    }));
+    controls.forEach((control) => { control.disabled = true; });
+  } else if (aiAutoTradeSession?.previousControlStates) {
+    aiAutoTradeSession.previousControlStates.forEach(({ control, disabled }) => {
+      control.disabled = disabled;
+    });
+    aiAutoTradeSession.previousControlStates = null;
+  }
+}
+
+function updateAiAutoTradeSignal(signal) {
+  const label = signal === "buy" ? "BUY" : "SELL";
+  const direction = $("#ai-signal-direction");
+  const description = $("#ai-signal-description");
+  const buy = $("#ai-buy-signal");
+  const sell = $("#ai-sell-signal");
+  const market = activeMarket();
+
+  if (direction) direction.textContent = `${label} SIGNAL`;
+  if (description) description.textContent = `Auto Trade selected ${label} from the current market trend.`;
+  if (buy) buy.classList.toggle("active", signal === "buy");
+  if (sell) sell.classList.toggle("active", signal === "sell");
+  if ($("#ai-market-symbol")) $("#ai-market-symbol").textContent = market?.symbol || "—";
+  if ($("#ai-stat-market")) $("#ai-stat-market").textContent = market?.symbol || "—";
+}
+
+function stopAiAutoTrade() {
+  if (!aiAutoTradeSession || !aiAutoTradeSession.active) return;
+  aiAutoTradeSession.stopRequested = true;
+  const status = $("#ai-auto-trade-status");
+  if (status) {
+    status.textContent = state.isSubmittingTrade
+      ? "Stop requested. The current trade will settle before another trade can start."
+      : "Stop requested. Auto Trade will not open another position.";
+  }
+  const stop = $("#ai-auto-trade-stop");
+  if (stop) stop.disabled = true;
+}
+
+async function runAiAutoTrade() {
+  if (aiAutoTradeSession?.active) return;
+
+  if (!supabaseClient || !state.userId) {
+    toast("Sign in and connect to NexaTrade before starting Auto Trade.", true);
+    return;
+  }
+  if (state.isSubmittingTrade) {
+    toast("Wait for the current trade to finish before starting Auto Trade.", true);
+    return;
+  }
+
+  const amount = Number(amountInput?.value);
+  const profitRaw = $("#ai-auto-profit-target")?.value.trim() ?? "";
+  const stopRaw = $("#ai-auto-stop-loss")?.value.trim() ?? "";
+  const profitTarget = profitRaw === "" ? 0 : Number(profitRaw);
+  const stopLoss = stopRaw === "" ? 0 : Number(stopRaw);
+
+  if (!Number.isFinite(amount) || amount < MIN_POSITION) {
+    toast(`Enter a trade amount of at least ${money(MIN_POSITION)} before starting Auto Trade.`, true);
+    amountInput?.focus();
+    return;
+  }
+  if ((profitRaw !== "" && (!Number.isFinite(profitTarget) || profitTarget <= 0)) ||
+      (stopRaw !== "" && (!Number.isFinite(stopLoss) || stopLoss <= 0))) {
+    toast("Enter a positive profit target and/or stop loss, or leave the field empty.", true);
+    return;
+  }
+  if (amount > availableBalance()) {
+    toast(`The trade amount exceeds your available balance of ${money(availableBalance())}.`, true);
+    return;
+  }
+
+  // Start/resume audio directly from the user's Start button gesture.
+  prepareAiAutoTradeAudio();
+
+  const hasTargets = profitTarget > 0 || stopLoss > 0;
+  aiAutoTradeSession = {
+    active: true,
+    stopRequested: false,
+    trades: 0,
+    positionRows: [],
+    netPnl: 0,
+    profitTarget,
+    stopLoss,
+    hasTargets,
+    marketId: state.activeMarket,
+    accountMode: state.accountMode,
+    amount,
+    previousControlStates: null,
+  };
+
+  setAiAutoTradeControlsLocked(true);
+  renderAiAutoTradePositions();
+  updateAiAutoTradeDisplay("Auto Trade is running. Analyzing the market...");
+  const alertText = $("#ai-scan-alert")?.querySelector("p");
+  if (alertText) alertText.textContent = "Auto Trade is executing through the existing NexaTrade trading engine.";
+
+  let stopReason = "Auto Trade stopped.";
+  try {
+    while (aiAutoTradeSession?.active && !aiAutoTradeSession.stopRequested) {
+      const session = aiAutoTradeSession;
+
+      if (state.activeMarket !== session.marketId || state.accountMode !== session.accountMode) {
+        stopReason = "Auto Trade stopped because the selected market or account mode changed.";
+        break;
+      }
+      if (!session.hasTargets && session.trades >= 6) {
+        stopReason = "Six trades completed. Auto Trade stopped.";
+        break;
+      }
+      if (availableBalance() < session.amount) {
+        stopReason = "Insufficient balance for the next trade. Auto Trade stopped.";
+        break;
+      }
+
+      const { signal } = scanSimulatedMarketEntry();
+      updateAiAutoTradeSignal(signal);
+      updateAiAutoTradeDisplay(`Trade ${session.trades + 1}: placing ${signal.toUpperCase()}...`);
+
+      const positionRecord = {
+        number: session.positionRows.length + 1,
+        side: signal,
+        status: "IN PROGRESS",
+        pnl: null,
+      };
+
+      session.positionRows.push(positionRecord);
+      renderAiAutoTradePositions();
+
+      const result = await placeTrade(signal, { fromAuto: true });
+
+      if (!aiAutoTradeSession) {
+        stopReason = "Auto Trade session ended.";
+        break;
+      }
+      if (!result || result.status !== "closed" || !result.position) {
+        positionRecord.status = "FAILED";
+        renderAiAutoTradePositions();
+
+        stopReason = result?.message
+          ? `Trade could not be completed: ${result.message}`
+          : "Trade could not be confirmed. Auto Trade stopped safely.";
+        break;
+      }
+
+      const tradePnl = Number(result.position.pnl);
+      if (!Number.isFinite(tradePnl)) {
+        stopReason = "The settled trade returned an invalid result. Auto Trade stopped safely.";
+        break;
+      }
+
+      session.trades += 1;
+      session.netPnl += tradePnl;
+
+      const outcome = result.position.outcome;
+
+      positionRecord.status = outcome === "win"
+        ? "WON"
+        : outcome === "loss"
+          ? "LOST"
+          : String(outcome || "COMPLETED").toUpperCase();
+
+      positionRecord.pnl = tradePnl;
+      renderAiAutoTradePositions();
+
+      if (outcome === "win" || outcome === "loss") playAiAutoTradeSound(outcome);
+
+      updateAiAutoTradeDisplay(
+        `Trade ${session.trades} settled: ${String(outcome || "completed").toUpperCase()} · ${tradePnl >= 0 ? "+" : "−"}${money(Math.abs(tradePnl))}.`
+      );
+
+      if (session.profitTarget > 0 && session.netPnl >= session.profitTarget) {
+        stopReason = `Profit target reached (${money(session.netPnl)}). Auto Trade stopped.`;
+        break;
+      }
+      if (session.stopLoss > 0 && session.netPnl <= -session.stopLoss) {
+        stopReason = `Stop loss reached (${money(session.netPnl)}). Auto Trade stopped.`;
+        break;
+      }
+      if (session.stopRequested) {
+        stopReason = "Auto Trade stopped by the user after the current trade settled.";
+        break;
+      }
+      if (!session.hasTargets && session.trades >= 6) {
+        stopReason = "Six trades completed. Auto Trade stopped.";
+        break;
+      }
+    }
+  } catch (error) {
+    stopReason = `Auto Trade stopped safely: ${getErrorMessage(error, "Unexpected trading error.")}`;
+  } finally {
+    if (aiAutoTradeSession) {
+      aiAutoTradeSession.active = false;
+      aiAutoTradeSession.stopRequested = false;
+      setAiAutoTradeControlsLocked(false);
+      updateAiAutoTradeDisplay(stopReason);
+    }
+  }
+}
+
 function initialize() {
   state.timeframe = "15sec";
   generateCandles(activeMarket());
@@ -3310,8 +3638,132 @@ function initialize() {
     }
   }
 
+  let aiButtonDragged = false;
+
+  function setupAiMovable(element, handle, storageKey, onDragged) {
+    if (!element || !handle) return;
+
+    const applyPosition = (x, y) => {
+      element.style.setProperty("position", "fixed", "important");
+      element.style.setProperty("left", `${x}px`, "important");
+      element.style.setProperty("top", `${y}px`, "important");
+      element.style.setProperty("right", "auto", "important");
+      element.style.setProperty("bottom", "auto", "important");
+      element.style.setProperty("transform", "none", "important");
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+        applyPosition(saved.x, saved.y);
+      }
+    } catch (error) {
+      console.warn("Could not restore AI element position.", error);
+    }
+
+    handle.style.cursor = "grab";
+    handle.style.touchAction = "none";
+    handle.style.userSelect = "none";
+
+    let startX = 0;
+    let startY = 0;
+    let originX = 0;
+    let originY = 0;
+    let moved = false;
+    let dragging = false;
+    let pointerId = null;
+
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.target.closest("button, input, select, textarea")) return;
+
+      const rect = element.getBoundingClientRect();
+
+      originX = rect.left;
+      originY = rect.top;
+      startX = event.clientX;
+      startY = event.clientY;
+      moved = false;
+      dragging = true;
+      pointerId = event.pointerId;
+
+      applyPosition(originX, originY);
+      handle.style.cursor = "grabbing";
+
+      try {
+        handle.setPointerCapture(pointerId);
+      } catch (error) {}
+    });
+
+    handle.addEventListener("pointermove", (event) => {
+      if (!dragging || event.pointerId !== pointerId) return;
+
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+      if (!moved) return;
+
+      const rect = element.getBoundingClientRect();
+      const maxX = Math.max(0, window.innerWidth - rect.width);
+      const maxY = Math.max(0, window.innerHeight - rect.height);
+
+      const x = Math.min(maxX, Math.max(0, originX + dx));
+      const y = Math.min(maxY, Math.max(0, originY + dy));
+
+      applyPosition(x, y);
+    });
+
+    const finishDrag = (event) => {
+      if (!dragging || event.pointerId !== pointerId) return;
+
+      dragging = false;
+      pointerId = null;
+      handle.style.cursor = "grab";
+
+      if (moved) {
+        const rect = element.getBoundingClientRect();
+
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            x: rect.left,
+            y: rect.top
+          }));
+        } catch (error) {
+          console.warn("Could not save AI element position.", error);
+        }
+
+        if (onDragged) onDragged();
+      }
+    };
+
+    handle.addEventListener("pointerup", finishDrag);
+    handle.addEventListener("pointercancel", finishDrag);
+  }
+
+  const aiPanelHeader = aiScannerPanel?.querySelector(".ai-panel-header");
+
+  setupAiMovable(
+    aiScanButton,
+    aiScanButton,
+    "nexa-ai-button-position",
+    () => { aiButtonDragged = true; }
+  );
+
+  setupAiMovable(
+    aiScannerPanel,
+    aiPanelHeader,
+    "nexa-ai-panel-position"
+  );
+
   if (aiScanButton) {
-    aiScanButton.addEventListener("click", () => toggleAiScanner());
+    aiScanButton.addEventListener("click", () => {
+      if (aiButtonDragged) {
+        aiButtonDragged = false;
+        return;
+      }
+      toggleAiScanner();
+    });
   }
 
   $("#ai-panel-close")?.addEventListener("click", () => toggleAiScanner(false));
@@ -3319,10 +3771,44 @@ function initialize() {
 
   $("#ai-scan-again")?.addEventListener("click", runAiMarketScan);
 
+  const autoTradeToggle = $("#ai-auto-trade-toggle");
+  const autoTradePanel = $("#ai-auto-trade-panel");
+  autoTradeToggle?.addEventListener("click", () => {
+    if (!autoTradePanel) return;
+    autoTradePanel.hidden = !autoTradePanel.hidden;
+    autoTradeToggle.setAttribute("aria-expanded", String(!autoTradePanel.hidden));
+    $("#ai-scanner-panel")?.classList.toggle("ai-auto-trade-open", !autoTradePanel.hidden);
+  });
+  $("#ai-auto-trade-start")?.addEventListener("click", runAiAutoTrade);
+  $("#ai-auto-trade-stop")?.addEventListener("click", stopAiAutoTrade);
+
+  [$("#ai-auto-profit-target"), $("#ai-auto-stop-loss")].filter(Boolean).forEach((input) => {
+    input.addEventListener("input", () => {
+      if (aiAutoTradeSession?.active) return;
+      const profit = Number($("#ai-auto-profit-target")?.value || 0);
+      const loss = Number($("#ai-auto-stop-loss")?.value || 0);
+      const rule = $("#ai-auto-trade-rule");
+      if (rule) {
+        rule.textContent = profit > 0 || loss > 0
+          ? "Auto Trade continues until the configured session target is reached."
+          : "No targets set: Auto Trade will stop after 6 completed trades.";
+      }
+    });
+  });
+
   $$("[data-ai-tab]").forEach((tab) => {
     tab.addEventListener("click", () => {
       $$("[data-ai-tab]").forEach((item) => item.classList.remove("active"));
       tab.classList.add("active");
+
+      const showPositions = tab.dataset.aiTab === "position";
+      const content = $(".ai-panel-content");
+      const positionView = $("#ai-position-view");
+
+      content?.classList.toggle("ai-position-active", showPositions);
+
+      if (positionView) positionView.hidden = !showPositions;
+      if (showPositions) renderAiAutoTradePositions();
     });
   });
   $("#dismiss-trade-result").addEventListener("click", dismissTradeResult);
