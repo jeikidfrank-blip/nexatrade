@@ -7988,3 +7988,155 @@ select {
     margin-top: 1px !important;
   }
 }
+
+/* FINAL AI SCANNER COMPACT PHONE LAYOUT */
+@media (max-width: 740px) {
+
+    /* Remove scanner-only BUY / SELL tiles */
+    #ai-scanner-panel .ai-direction-options {
+        display: none !important;
+    }
+
+    /* Keep the movable panel and its existing screen position */
+    #ai-scanner-panel {
+        box-sizing: border-box !important;
+        padding: 8px !important;
+        width: min(380px, calc(100vw - 16px)) !important;
+        max-width: calc(100vw - 16px) !important;
+    }
+
+    #ai-scanner-panel .ai-panel-header {
+        margin-bottom: 3px !important;
+        min-height: 30px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-tabs {
+        margin: 4px 0 !important;
+        padding-bottom: 3px !important;
+        gap: 3px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-tabs button {
+        min-height: 27px !important;
+        padding: 4px 2px !important;
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-market-status {
+        margin-bottom: 3px !important;
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-probability-area {
+        gap: 6px !important;
+        margin: 5px 0 !important;
+    }
+
+    #ai-scanner-panel .ai-probability-ring {
+        width: 64px !important;
+        height: 64px !important;
+        flex: 0 0 64px !important;
+    }
+
+    #ai-scanner-panel .ai-probability-ring strong {
+        font-size: 15px !important;
+    }
+
+    #ai-scanner-panel .ai-analysis-stats {
+        gap: 5px !important;
+        margin-top: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-analysis-stats > div {
+        padding: 6px 4px !important;
+    }
+
+    #ai-scanner-panel .ai-analysis-stats small {
+        font-size: 8px !important;
+    }
+
+    #ai-scanner-panel .ai-analysis-stats strong {
+        margin-top: 2px !important;
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-scan-alert {
+        margin-top: 5px !important;
+        padding: 6px !important;
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-actions {
+        gap: 5px !important;
+        margin-top: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-actions button {
+        min-height: 30px !important;
+        padding: 4px !important;
+        font-size: 9px !important;
+    }
+
+    /* Compact Auto Trade without removing its controls */
+    #ai-scanner-panel .ai-auto-trade-panel {
+        margin-top: 6px !important;
+        padding: 7px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-heading strong {
+        font-size: 11px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-heading small {
+        font-size: 8px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields {
+        gap: 5px !important;
+        margin-top: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields label span {
+        font-size: 8px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields input {
+        height: 30px !important;
+        min-height: 30px !important;
+        padding: 0 6px !important;
+        font-size: 11px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-rule,
+    #ai-scanner-panel .ai-auto-trade-status {
+        margin-top: 5px !important;
+        font-size: 9px !important;
+        line-height: 1.3 !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats {
+        gap: 5px !important;
+        margin-top: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats > div {
+        padding: 5px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats strong {
+        margin-top: 2px !important;
+        font-size: 12px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-actions {
+        gap: 5px !important;
+        margin-top: 5px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-actions button {
+        min-height: 30px !important;
+        padding: 4px !important;
+        font-size: 9px !important;
+    }
+}
+
