@@ -7900,3 +7900,62 @@ select {
     font-size: 13px;
   }
 }
+
+/* CMA REGULATORY NOTICE - LEFT TO RIGHT */
+.regulatory-marquee {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 12px 0;
+  background: #101827;
+  color: #ffffff;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.regulatory-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cma-marquee-right 28s linear infinite;
+  will-change: transform;
+}
+
+.regulatory-marquee-track span {
+  display: block;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-right: 60px;
+}
+
+@keyframes cma-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .regulatory-marquee {
+    font-size: 11px;
+    padding: 10px 0;
+  }
+
+  .regulatory-marquee-track {
+    animation-duration: 24s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .regulatory-marquee-track {
+    animation: none;
+    transform: none;
+  }
+
+  .regulatory-marquee {
+    overflow-x: auto;
+  }
+}
