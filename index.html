@@ -202,13 +202,6 @@
                   <button type="button" class="theme-option" data-theme-choice="light">Light</button>
                 </div>
               </div>
-                            <div class="profile-theme-picker" aria-label="Display currency">
-                <span class="profile-field-label">DISPLAY CURRENCY</span>
-                <div class="theme-toggle" role="group" aria-label="Choose display currency">
-                  <button type="button" class="theme-option" data-display-currency="USD" aria-pressed="false">USD ($)</button>
-                  <button type="button" class="theme-option" data-display-currency="KES" aria-pressed="false">KES (KSh)</button>
-                </div>
-              </div>
               <label class="profile-field">
                 <span class="profile-field-label">USERNAME</span>
                 <input id="profile-name" type="text" autocomplete="name" placeholder="Your name" />
@@ -267,7 +260,11 @@
             aria-controls="primary-nav" aria-expanded="false">
             <span></span><span></span><span></span>
           </button>
-          <span class="breadcrumb-brand">NexaTrade</span><span class="crumb-slash">/</span><strong
+          <div class="currency-header-switch" role="group" aria-label="Choose display currency">
+            <button type="button" class="theme-option currency-header-button" data-display-currency="USD" aria-pressed="false">USD</button>
+            <button type="button" class="theme-option currency-header-button" data-display-currency="KES" aria-pressed="false">KES</button>
+          </div>
+<span class="breadcrumb-brand">NexaTrade</span><span class="crumb-slash">/</span><strong
             id="page-title">Trade</strong>
         </div>
         <div class="topbar-actions">
