@@ -73,6 +73,20 @@ const timeframeDurations = {
   "1min": 60_000
 };
 const KES_PER_USD = 130.12;
+const DISPLAY_CURRENCY_STORAGE_KEY = "nexatrade-display-currency";
+let displayCurrency = (() => {
+  try {
+    return localStorage.getItem(DISPLAY_CURRENCY_STORAGE_KEY) === "KES" ? "KES" : "USD";
+  } catch (_) {
+    return "USD";
+  }
+})();
+const kesCurrencyFormatter = new Intl.NumberFormat("en-KE", {
+  style: "currency",
+  currency: "KES",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 const MEGAPAY_STATUS_POLL_INTERVAL_MS = 12_000;
 const MEGAPAY_STATUS_MAX_POLLS = 20;
 const supabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
@@ -168,7 +182,92 @@ function formatMarketVolume(market) {
 }
 
 function money(value) {
-  return compactCurrency.format(Number(value) || 0);
+  const amount = Number(value) || 0;
+  return displayCurrency === "KES"
+    ? kesCurrencyFormatter.format(amount * KES_PER_USD)
+    : compactCurrency.format(amount);
+}
+
+function usdToDisplayAmount(value) {
+  const amount = Number(value) || 0;
+  return displayCurrency === "KES" ? amount * KES_PER_USD : amount;
+}
+
+function displayAmountToUsd(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount)
+    ? (displayCurrency === "KES" ? amount / KES_PER_USD : amount)
+    : NaN;
+}
+
+function syncDisplayCurrencyInputs() {
+  const symbol = displayCurrency === "KES" ? "KSh" : "$";
+
+  const currencyLabel = $("#trade-currency-label");
+  if (currencyLabel) currencyLabel.textContent = displayCurrency;
+
+  const currencySymbol = $("#trade-currency-symbol");
+  if (currencySymbol) currencySymbol.textContent = symbol;
+
+  const profitLabel = $("#ai-auto-profit-target")?.closest("label")?.querySelector("span");
+  if (profitLabel) profitLabel.textContent = `PROFIT TARGET (${displayCurrency})`;
+
+  const stopLabel = $("#ai-auto-stop-loss")?.closest("label")?.querySelector("span");
+  if (stopLabel) stopLabel.textContent = `STOP LOSS (${displayCurrency})`;
+
+  if (amountInput) {
+    amountInput.min = (Math.ceil(usdToDisplayAmount(MIN_POSITION) * 100) / 100).toFixed(2);
+    amountInput.setAttribute("aria-label", `Trade amount in ${displayCurrency}`);
+  }
+
+  $$(".amount-presets button").forEach((button) => {
+    if (button.dataset.amount !== "max") {
+      button.textContent = money(Number(button.dataset.amount));
+    }
+  });
+}
+
+function syncDisplayCurrencyButtons() {
+  $$("[data-display-currency]").forEach((button) => {
+    const selected = button.dataset.displayCurrency === displayCurrency;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+function setDisplayCurrency(currency) {
+  const nextCurrency = currency === "KES" ? "KES" : "USD";
+
+  if (nextCurrency !== displayCurrency) {
+    const factor = nextCurrency === "KES" ? KES_PER_USD : 1 / KES_PER_USD;
+
+    [amountInput, $("#ai-auto-profit-target"), $("#ai-auto-stop-loss")]
+      .filter(Boolean)
+      .forEach((input) => {
+        if (input.value.trim() !== "") {
+          input.value = (Number(input.value) * factor).toFixed(2);
+        }
+      });
+  }
+
+  displayCurrency = nextCurrency;
+
+  try {
+    localStorage.setItem(DISPLAY_CURRENCY_STORAGE_KEY, displayCurrency);
+  } catch (error) {
+    console.warn("Could not save display currency preference.", error);
+  }
+
+  syncDisplayCurrencyButtons();
+  syncDisplayCurrencyInputs();
+
+  renderBalance();
+  updateOrderEstimate();
+  renderPositions();
+  renderDemoDeposits();
+  renderTradeResult();
+  renderAiAutoTradePositions();
+  updateAiAutoTradeDisplay();
 }
 
 function getErrorMessage(error, fallback) {
@@ -1139,7 +1238,7 @@ function renderChart() {
 
 function updateOrderEstimate() {
   const market = activeMarket();
-  const amount = Math.max(0, Number(amountInput.value) || 0);
+  const amount = Math.max(0, displayAmountToUsd(amountInput.value) || 0);
   const quantity = amount / market.price;
   const precision = market.price < 10 ? 4 : 6;
   $("#estimated-position").textContent = `${quantity.toFixed(precision)} ${market.id}`;
@@ -1758,7 +1857,9 @@ async function placeTrade(side, options = {}) {
   if (aiAutoTradeSession?.active && !options.fromAuto) return;
 
   const isDemo = state.accountMode === "demo";
-  const amount = Number(amountInput.value);
+  const amount = options.fromAuto && aiAutoTradeSession
+    ? aiAutoTradeSession.amount
+    : displayAmountToUsd(amountInput.value);
 
   if (!Number.isFinite(amount) || amount < MIN_POSITION) {
     toast(`Enter a position amount of at least ${money(MIN_POSITION)}.`, true);
@@ -3307,11 +3408,11 @@ async function runAiAutoTrade() {
     return;
   }
 
-  const amount = Number(amountInput?.value);
+  const amount = displayAmountToUsd(amountInput?.value);
   const profitRaw = $("#ai-auto-profit-target")?.value.trim() ?? "";
   const stopRaw = $("#ai-auto-stop-loss")?.value.trim() ?? "";
-  const profitTarget = profitRaw === "" ? 0 : Number(profitRaw);
-  const stopLoss = stopRaw === "" ? 0 : Number(stopRaw);
+  const profitTarget = profitRaw === "" ? 0 : displayAmountToUsd(profitRaw);
+  const stopLoss = stopRaw === "" ? 0 : displayAmountToUsd(stopRaw);
 
   if (!Number.isFinite(amount) || amount < MIN_POSITION) {
     toast(`Enter a trade amount of at least ${money(MIN_POSITION)} before starting Auto Trade.`, true);
@@ -3459,6 +3560,11 @@ async function runAiAutoTrade() {
 }
 
 function initialize() {
+  if (displayCurrency === "KES" && amountInput?.value === "1.54") {
+    amountInput.value = usdToDisplayAmount(1.54).toFixed(2);
+  }
+  syncDisplayCurrencyInputs();
+
   state.timeframe = "15sec";
   generateCandles(activeMarket());
   renderMarketStrip();
@@ -3469,6 +3575,7 @@ function initialize() {
   renderAccountMode();
   renderPositions();
   renderDemoDeposits();
+  syncDisplayCurrencyButtons();
   setSentiment();
   const feedStatus = $("#chart-feed-status");
   if (feedStatus) {
@@ -3497,9 +3604,9 @@ function initialize() {
         toast(`Your balance is ${money(availableBalance())}. A ${money(MIN_POSITION)} position is the minimum.`, true);
         return;
       }
-      amountInput.value = affordable.toFixed(2);
+      amountInput.value = usdToDisplayAmount(affordable).toFixed(2);
     } else {
-      amountInput.value = button.dataset.amount;
+      amountInput.value = usdToDisplayAmount(Number(button.dataset.amount)).toFixed(2);
     }
     updateOrderEstimate();
   }));
@@ -3557,6 +3664,10 @@ function initialize() {
   $$(".theme-option[data-theme-choice]").forEach((button) => {
     button.addEventListener("click", () => setTheme(button.dataset.themeChoice));
   });
+  $$("[data-display-currency]").forEach((button) => {
+    button.addEventListener("click", () => setDisplayCurrency(button.dataset.displayCurrency));
+  });
+  syncDisplayCurrencyButtons();
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeFundsModal();
