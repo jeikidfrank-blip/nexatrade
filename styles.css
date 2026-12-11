@@ -7734,3 +7734,37 @@ select {
     }
 }
 
+
+/* =========================================
+   AI POSITION TABLE - TALLER PHONE ROWS
+   ========================================= */
+@media (max-width: 740px) {
+
+    #ai-scanner-panel .ai-position-table {
+        width: 100% !important;
+        font-size: 11px !important;
+    }
+
+    #ai-scanner-panel .ai-position-table th {
+        padding-top: 13px !important;
+        padding-bottom: 13px !important;
+        padding-left: 5px !important;
+        padding-right: 5px !important;
+        font-size: 10px !important;
+    }
+
+    #ai-scanner-panel .ai-position-table td {
+        padding-top: 17px !important;
+        padding-bottom: 17px !important;
+        padding-left: 5px !important;
+        padding-right: 5px !important;
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+    }
+
+    #ai-scanner-panel .ai-position-heading {
+        margin-bottom: 10px !important;
+        font-size: 12px !important;
+    }
+}
+
