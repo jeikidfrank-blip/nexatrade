@@ -7959,3 +7959,32 @@ select {
     overflow-x: auto;
   }
 }
+
+/* FINAL MOBILE CHART HEIGHT AND CMA SPACING FIX */
+@media (max-width: 740px) {
+  /* Give the chart more vertical room */
+  .chart-container,
+  .im-chart-wrap {
+    height: 310px !important;
+    min-height: 310px !important;
+  }
+
+  /* Remove unnecessary space after the trading panel */
+  .dashboard-grid {
+    margin-bottom: 0 !important;
+  }
+
+  .order-panel {
+    margin-bottom: 0 !important;
+  }
+
+  /* Remove bottom padding that creates the large empty area */
+  .page-body {
+    padding-bottom: 0 !important;
+  }
+
+  /* Keep only a 1px gap before the CMA notice */
+  .regulatory-marquee {
+    margin-top: 1px !important;
+  }
+}
