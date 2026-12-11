@@ -3717,7 +3717,7 @@ function initialize() {
 
     handle.addEventListener("pointerdown", (event) => {
       if (event.button !== undefined && event.button !== 0) return;
-      if (event.target.closest("button, input, select, textarea")) return;
+      if (event.target.closest("input, select, textarea, a, [contenteditable='true']")) return;
 
       const rect = element.getBoundingClientRect();
 
