@@ -7619,3 +7619,118 @@ select {
         font-size: 9px !important;
     }
 }
+
+/* =========================================
+   NEXA AI SCANNER - COMPACT PHONE FIX
+   ========================================= */
+@media (max-width: 740px) {
+
+    #ai-scanner-panel {
+        box-sizing: border-box !important;
+        max-height: calc(100dvh - clamp(165px, 17vh, 225px) - 16px) !important;
+        height: auto !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 9px !important;
+        zoom: 0.95 !important;
+    }
+
+    #ai-scanner-panel .ai-panel-header {
+        margin-bottom: 3px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-symbol {
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-tabs {
+        margin: 5px 0 !important;
+        padding-bottom: 4px !important;
+    }
+
+    #ai-scanner-panel .ai-probability-area {
+        margin: 5px 0 !important;
+        gap: 7px !important;
+    }
+
+    #ai-scanner-panel .ai-probability-ring {
+        width: 70px !important;
+        height: 70px !important;
+        flex: 0 0 70px !important;
+    }
+
+    #ai-scanner-panel .ai-probability-ring strong {
+        font-size: 16px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-panel {
+        margin-top: 6px !important;
+        padding: 8px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-heading strong {
+        font-size: 12px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-heading small {
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields {
+        gap: 6px !important;
+        margin-top: 7px !important;
+        grid-template-columns: 1fr 1fr !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields label span {
+        font-size: 9px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-fields input {
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 7px !important;
+        font-size: 12px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-rule,
+    #ai-scanner-panel .ai-auto-trade-status {
+        font-size: 10px !important;
+        line-height: 1.4 !important;
+        margin-top: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats {
+        gap: 5px !important;
+        margin-top: 7px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats > div {
+        padding: 6px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-stats strong {
+        font-size: 13px !important;
+        margin-top: 2px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-actions {
+        gap: 5px !important;
+        margin-top: 7px !important;
+    }
+
+    #ai-scanner-panel .ai-panel-actions button,
+    #ai-scanner-panel .ai-auto-trade-actions button {
+        min-height: 33px !important;
+        font-size: 9px !important;
+        padding: 5px !important;
+    }
+
+    #ai-scanner-panel .ai-auto-trade-actions {
+        margin-top: 6px !important;
+    }
+}
+
