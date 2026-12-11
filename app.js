@@ -151,7 +151,17 @@ if (!window.supabase) {
   supabaseSetupError = "Supabase isn’t configured. Add your project URL and public publishable key to supabase-config.js.";
 } else {
   try {
-    supabaseClient = window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey);
+    supabaseClient = window.supabase.createClient(
+      supabaseConfig.url,
+      supabaseConfig.publishableKey,
+      {
+        global: {
+          headers: {
+            apikey: supabaseConfig.publishableKey
+          }
+        }
+      }
+    );
   } catch (error) {
     supabaseSetupError = `Supabase configuration is invalid: ${error instanceof Error ? error.message : "check the project URL and public key."}`;
   }
@@ -1857,11 +1867,19 @@ async function placeTrade(side, options = {}) {
   if (aiAutoTradeSession?.active && !options.fromAuto) return;
 
   const isDemo = state.accountMode === "demo";
-  const amount = options.fromAuto && aiAutoTradeSession
+  const enteredAmount = options.fromAuto && aiAutoTradeSession
     ? aiAutoTradeSession.amount
     : displayAmountToUsd(amountInput.value);
 
-  if (!Number.isFinite(amount) || amount < MIN_POSITION) {
+  if (!Number.isFinite(enteredAmount) || enteredAmount < MIN_POSITION) {
+    toast(`Enter a position amount of at least ${money(MIN_POSITION)}.`, true);
+    amountInput.focus();
+    return;
+  }
+
+  const amount = Math.round((enteredAmount + Number.EPSILON) * 100) / 100;
+
+  if (amount < MIN_POSITION) {
     toast(`Enter a position amount of at least ${money(MIN_POSITION)}.`, true);
     amountInput.focus();
     return;
