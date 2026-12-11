@@ -7768,3 +7768,79 @@ select {
     }
 }
 
+
+/* =========================================
+   NEXATRADE AUTO TRADE MILESTONE POPUPS
+   ========================================= */
+
+.toast-region .ai-trade-alert {
+    position: relative;
+    width: min(360px, calc(100vw - 30px));
+    max-width: 360px;
+    padding: 20px 38px 18px 18px;
+    border-radius: 13px;
+    animation: toast-in .3s ease;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, .4);
+    line-height: 1.5;
+}
+
+.ai-trade-profit {
+    background: #102d20 !important;
+    border: 1px solid #22c55e !important;
+    color: #dcfce7 !important;
+}
+
+.ai-trade-loss {
+    background: #301c24 !important;
+    border: 1px solid #e05252 !important;
+    color: #ffe4e6 !important;
+}
+
+.ai-trade-alert-title {
+    display: block;
+    font-size: 17px;
+    margin-bottom: 9px;
+}
+
+.ai-trade-alert-message {
+    font-size: 13px;
+    font-weight: 800;
+    margin: 0 0 8px;
+}
+
+.ai-trade-alert-encouragement {
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0;
+    opacity: .9;
+}
+
+.ai-trade-alert-close {
+    position: absolute;
+    top: 7px;
+    right: 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+@media (max-width: 740px) {
+    .toast-region {
+        left: 12px;
+        right: 12px;
+        bottom: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .toast-region .ai-trade-alert {
+        width: 100%;
+        max-width: 360px;
+        box-sizing: border-box;
+        padding: 17px 36px 15px 15px;
+    }
+}
+

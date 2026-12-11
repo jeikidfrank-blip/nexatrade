@@ -1694,6 +1694,46 @@ function toast(message, isError = false) {
 }
 
 
+function showAiAutoTradeMilestone(type, amount) {
+  const region = $("#toast-region");
+  if (!region) return;
+
+  const isProfit = type === "profit";
+  const item = document.createElement("div");
+
+  item.className = `toast ai-trade-alert ${isProfit ? "ai-trade-profit" : "ai-trade-loss"}`;
+  item.setAttribute("role", "alert");
+
+  const heading = document.createElement("strong");
+  heading.className = "ai-trade-alert-title";
+  heading.textContent = isProfit
+    ? "🎉 Congratulations!"
+    : "🛡️ Stop Loss Hit";
+
+  const message = document.createElement("p");
+  message.className = "ai-trade-alert-message";
+  message.textContent = isProfit
+    ? `Your Take Profit of ${money(amount)} has been hit!`
+    : `Your Stop Loss of ${money(amount)} has been hit.`;
+
+  const encouragement = document.createElement("p");
+  encouragement.className = "ai-trade-alert-encouragement";
+  encouragement.textContent = isProfit
+    ? "Another target achieved! Your patience and discipline are paying off. Keep pushing, keep winning! 🚀"
+    : "Every setback is a lesson. Protect your capital, stay disciplined and come back stronger. Your next opportunity awaits! 💪";
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "ai-trade-alert-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Close notification");
+  close.addEventListener("click", () => item.remove());
+
+  item.append(heading, message, encouragement, close);
+  region.append(item);
+
+  window.setTimeout(() => item.remove(), 10000);
+}
 const MIN_POSITION = 1.54;
 
 function availableBalance() {
@@ -3388,10 +3428,12 @@ async function runAiAutoTrade() {
       );
 
       if (session.profitTarget > 0 && session.netPnl >= session.profitTarget) {
+        showAiAutoTradeMilestone("profit", session.profitTarget);
         stopReason = `Profit target reached (${money(session.netPnl)}). Auto Trade stopped.`;
         break;
       }
       if (session.stopLoss > 0 && session.netPnl <= -session.stopLoss) {
+        showAiAutoTradeMilestone("loss", session.stopLoss);
         stopReason = `Stop loss reached (${money(session.netPnl)}). Auto Trade stopped.`;
         break;
       }
