@@ -782,3 +782,19 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   .mobile-reason-field { margin-bottom: 8px; }
   .mobile-make-payment { height: 44px; margin: 4px 0; }
 }
+
+
+/* Reference-matched image assets for the bottom navigation */
+.bottom-nav .bottom-nav-icon{
+  display:block;
+  width:26px;
+  height:28px;
+  object-fit:contain;
+  flex:0 0 auto;
+}
+.bottom-nav .explore-tab .bottom-nav-icon,
+.bottom-nav .bottom-nav-icon.explore-icon{
+  width:55px;
+  height:55px;
+  object-fit:contain;
+}
