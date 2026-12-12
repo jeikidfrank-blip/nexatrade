@@ -405,7 +405,44 @@
     }
   }
 
+  function openSendMobileSheet() {
+    const overlay = $("#sendMobileOverlay");
+    if (!overlay) return;
+    overlay.classList.remove("hidden");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("send-mobile-open");
+  }
+
+  function closeSendMobileSheet() {
+    const overlay = $("#sendMobileOverlay");
+    if (!overlay) return;
+    overlay.classList.add("hidden");
+    overlay.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("send-mobile-open");
+  }
+
   document.addEventListener("click", event => {
+    const closeButton = event.target.closest("#closeSendMobile");
+    if (closeButton || event.target.id === "sendMobileOverlay") {
+      closeSendMobileSheet();
+      return;
+    }
+
+    const choiceButton = event.target.closest("[data-send-mobile-choice]");
+    if (choiceButton) {
+      const choice = choiceButton.dataset.sendMobileChoice;
+      closeSendMobileSheet();
+      if (choice === "mobile") showPage("send");
+      else if (choice === "vooma") toast("Vooma transfer selected (demo only).");
+      return;
+    }
+
+    const balanceSendButton = event.target.closest('.quick-actions [data-page="send"]');
+    if (balanceSendButton) {
+      openSendMobileSheet();
+      return;
+    }
+
     const pageButton = event.target.closest("[data-page]");
     if (pageButton) { showPage(pageButton.dataset.page); return; }
 
