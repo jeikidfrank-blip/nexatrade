@@ -447,3 +447,31 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   .financial-services-grid { gap: 8px; }
   .financial-services-grid button { border-radius: 10px; }
 }
+
+/* Dashboard quick-action image tiles */
+.service-grid button {
+    align-content: start;
+    justify-items: center;
+    text-align: center;
+}
+
+.service-grid button img {
+    width: 43px;
+    height: 43px;
+    display: block;
+    object-fit: contain;
+    padding: 4px;
+    background: #f0f7fb;
+    border-radius: 12px;
+}
+
+.service-grid button span {
+    width: auto;
+    height: auto;
+    display: block;
+    background: transparent;
+    border-radius: 0;
+    font-size: 10px;
+    line-height: 1.25;
+    font-weight: 650;
+}
