@@ -574,3 +574,6 @@
   renderTransactions("#recentTransactions", 5);
   setScreen("welcome");
 })();
+
+
+// Production redeploy trigger: latest Send to Self and Send to Other screens
