@@ -729,56 +729,56 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
 @media(min-width:600px){.mobile-send-page{padding-top:4px}.mobile-send-tabs button{height:72px}.mobile-send-page label{font-size:16px}.mobile-source-block{margin-bottom:30px}}
 
 
-/* Compact Send to Mobile layout: keep both tabs and payment action in one phone viewport */
+/* Balanced Send to Mobile spacing: slightly roomier while keeping the forms phone-friendly */
 @media (max-height: 860px) {
   .page-screen { height: calc(100dvh - 27px); min-height: 0; display: flex; flex-direction: column; padding-bottom: 76px; overflow: hidden; }
-  .page-screen .page-header { flex: 0 0 58px; height: 58px; }
-  .page-screen .page-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 5px 13px 8px; }
-  .mobile-send-page { padding: 0 9px 3px; }
-  .mobile-send-tabs { margin: 0 -1px 7px; }
-  .mobile-send-tabs button { height: 43px; font-size: 14px; border-bottom-width: 2px; }
-  .mobile-send-page label { margin: 0 0 4px; font-size: 13px; line-height: 1.2; }
-  .mobile-source-block { margin-bottom: 7px; }
-  .mobile-source-row { min-height: 43px; padding: 3px 8px; }
-  .mobile-source-row span { gap: 3px; }
+  .page-screen .page-header { flex: 0 0 60px; height: 60px; }
+  .page-screen .page-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 14px 10px; }
+  .mobile-send-page { padding: 0 10px 4px; }
+  .mobile-send-tabs { margin: 0 0 10px; }
+  .mobile-send-tabs button { height: 47px; font-size: 14px; border-bottom-width: 2px; }
+  .mobile-send-page label { margin: 0 0 6px; font-size: 13px; line-height: 1.25; }
+  .mobile-source-block { margin-bottom: 10px; }
+  .mobile-source-row { min-height: 47px; padding: 5px 9px; }
+  .mobile-source-row span { gap: 4px; }
   .mobile-source-row strong { font-size: 13px; }
   .mobile-source-row small { font-size: 10px; }
-  .mobile-source-row svg { width: 18px; height: 18px; }
-  .mobile-favourites { margin: 0 0 7px; }
-  .mobile-favourites-empty { min-height: 52px; gap: 10px; }
-  .favourite-bookmark { width: 29px; height: 34px; }
-  .mobile-favourites-empty > div { gap: 3px; font-size: 11px; }
-  .mobile-favourites-empty button { gap: 5px; font-size: 11px; }
-  .mobile-favourites-empty button b { width: 17px; height: 17px; font-size: 14px; }
-  .mobile-form-field { margin-bottom: 9px; }
-  .mobile-form-field input { height: 37px; padding: 0 9px; font-size: 13px; }
-  .self-mobile-number { height: 34px; padding: 4px 9px; font-size: 14px; }
-  .self-recipient-card { min-height: 42px; margin-top: 2px; padding: 0 9px; }
+  .mobile-source-row svg { width: 19px; height: 19px; }
+  .mobile-favourites { margin: 0 0 10px; }
+  .mobile-favourites-empty { min-height: 58px; gap: 11px; }
+  .favourite-bookmark { width: 31px; height: 36px; }
+  .mobile-favourites-empty > div { gap: 4px; font-size: 11px; }
+  .mobile-favourites-empty button { gap: 6px; font-size: 11px; }
+  .mobile-favourites-empty button b { width: 18px; height: 18px; font-size: 14px; }
+  .mobile-form-field { margin-bottom: 11px; }
+  .mobile-form-field input { height: 39px; padding: 0 10px; font-size: 13px; }
+  .self-mobile-number { height: 36px; padding: 5px 10px; font-size: 14px; }
+  .self-recipient-card { min-height: 45px; margin-top: 3px; padding: 0 10px; }
   .self-recipient-card strong { font-size: 12px; }
-  .mpesa-mark { width: 19px; height: 19px; font-size: 11px; }
+  .mpesa-mark { width: 20px; height: 20px; font-size: 11px; }
   .mpesa-choice select { font-size: 11px; }
-  .other-mobile-input, .mobile-input-with-prefix { min-height: 38px; }
-  .other-mobile-input input, .mobile-input-with-prefix input { height: 36px; }
-  .other-mobile-input .country-code, .mobile-input-with-prefix > span { padding-left: 9px; font-size: 12px; }
-  .mobile-contact-search { width: 34px; height: 36px; }
-  .mobile-contact-search svg { width: 19px; height: 19px; }
-  .mobile-reason-field { margin-bottom: 7px; }
-  .mobile-make-payment { height: 43px; margin: 3px 0 4px; font-size: 13px; }
+  .other-mobile-input, .mobile-input-with-prefix { min-height: 40px; }
+  .other-mobile-input input, .mobile-input-with-prefix input { height: 38px; }
+  .other-mobile-input .country-code, .mobile-input-with-prefix > span { padding-left: 10px; font-size: 12px; }
+  .mobile-contact-search { width: 36px; height: 38px; }
+  .mobile-contact-search svg { width: 20px; height: 20px; }
+  .mobile-reason-field { margin-bottom: 9px; }
+  .mobile-make-payment { height: 45px; margin: 4px 0 5px; font-size: 13px; }
 }
 @media (max-height: 740px) {
-  .page-screen .page-header { flex-basis: 52px; height: 52px; }
-  .page-screen .page-content { padding-top: 2px; }
-  .mobile-send-tabs { margin-bottom: 4px; }
-  .mobile-send-tabs button { height: 38px; }
-  .mobile-source-block { margin-bottom: 4px; }
-  .mobile-favourites { margin-bottom: 4px; }
-  .mobile-favourites-empty { min-height: 43px; }
-  .mobile-form-field { margin-bottom: 5px; }
-  .mobile-form-field input { height: 33px; }
-  .self-mobile-number { height: 30px; }
-  .self-recipient-card { min-height: 37px; }
-  .other-mobile-input, .mobile-input-with-prefix { min-height: 34px; }
-  .other-mobile-input input, .mobile-input-with-prefix input { height: 32px; }
-  .mobile-reason-field { margin-bottom: 4px; }
-  .mobile-make-payment { height: 39px; margin: 2px 0; }
+  .page-screen .page-header { flex-basis: 56px; height: 56px; }
+  .page-screen .page-content { padding-top: 5px; }
+  .mobile-send-tabs { margin-bottom: 7px; }
+  .mobile-send-tabs button { height: 42px; }
+  .mobile-source-block { margin-bottom: 7px; }
+  .mobile-favourites { margin-bottom: 7px; }
+  .mobile-favourites-empty { min-height: 49px; }
+  .mobile-form-field { margin-bottom: 8px; }
+  .mobile-form-field input { height: 36px; }
+  .self-mobile-number { height: 33px; }
+  .self-recipient-card { min-height: 41px; }
+  .other-mobile-input, .mobile-input-with-prefix { min-height: 37px; }
+  .other-mobile-input input, .mobile-input-with-prefix input { height: 35px; }
+  .mobile-reason-field { margin-bottom: 7px; }
+  .mobile-make-payment { height: 42px; margin: 3px 0; }
 }
