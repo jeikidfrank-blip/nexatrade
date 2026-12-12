@@ -87,7 +87,7 @@
 
   function renderBalance() {
     const balance = $("#balance");
-    if (balance) balance.textContent = state.balanceHidden ? "KES ••••••••" : money(state.balance);
+    if (balance) balance.textContent = state.balanceHidden ? "KES *****" : money(state.balance);
     const greeting = $(".greeting strong");
     if (greeting) greeting.textContent = state.customerName;
     const avatar = $(".avatar");
