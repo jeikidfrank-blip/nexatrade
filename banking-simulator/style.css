@@ -801,3 +801,23 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
 
 
 /* Banking simulator production redeploy trigger: bottom navigation image assets */
+
+
+/* Slightly smaller Send to Self / Send to Other typography; spacing intentionally unchanged */
+@media (max-height: 860px) {
+  .mobile-send-tabs button { font-size: 13px; }
+  .mobile-send-page label { font-size: 12px; }
+  .mobile-source-row strong { font-size: 12px; }
+  .mobile-source-row small { font-size: 9px; }
+  .mobile-favourites-empty > div { font-size: 10px; }
+  .mobile-favourites-empty button { font-size: 10px; }
+  .mobile-form-field input { font-size: 12px; }
+  .self-mobile-number { font-size: 13px; }
+  .self-recipient-card strong { font-size: 11px; }
+  .mpesa-choice select { font-size: 10px; }
+  .other-mobile-input .country-code,
+  .mobile-input-with-prefix > span { font-size: 11px; }
+  .other-mobile-input input,
+  .mobile-input-with-prefix input { font-size: 12px; }
+  .mobile-make-payment { font-size: 12px; }
+}
