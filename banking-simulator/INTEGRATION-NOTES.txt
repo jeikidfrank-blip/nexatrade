@@ -1,0 +1,22 @@
+NexaTrade integration staging folder
+=====================================
+
+This folder is intentionally self-contained. Keep all banking simulator
+HTML, CSS, JavaScript, manifest and future assets inside this directory.
+
+Safe access during development:
+  /banking-simulator/index.html
+
+Isolation rules:
+- Do not move these files into the NexaTrade root.
+- Do not rename or overwrite NexaTrade's index.html, app.js, styles.css,
+  manifest.webmanifest, service worker, Supabase configuration or assets.
+- Keep this simulator's relative references (./style.css, ./app.js,
+  ./manifest.webmanifest) inside this folder.
+- Do not add a root-level service-worker registration for this simulator.
+- Do not connect this demo to NexaTrade authentication, balances, payments,
+  MegaPay, M-Pesa or Supabase until a separate integration is designed,
+  reviewed and explicitly approved.
+- The simulator is local-only and must remain clearly labelled as a demo.
+
+The folder is staged for later integration; it is not wired into NexaTrade.
