@@ -1,4 +1,4 @@
-:root{color-scheme:light;--blue:#0878bd;--blue2:#1597d4;--navy:#073b63;--ink:#172b3a;--muted:#738493;--bg:#f3f7fb;--line:#e6edf3;--white:#fff;--green:#17a779;--orange:#f2a33a;--shadow:0 12px 30px rgba(12,65,100,.10)}
+﻿:root{color-scheme:light;--blue:#0878bd;--blue2:#1597d4;--navy:#073b63;--ink:#172b3a;--muted:#738493;--bg:#f3f7fb;--line:#e6edf3;--white:#fff;--green:#17a779;--orange:#f2a33a;--shadow:0 12px 30px rgba(12,65,100,.10)}
 *{box-sizing:border-box}
 html{background:#eaf1f7}
 body{margin:0 auto;max-width:520px;min-height:100vh;background:var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);box-shadow:0 0 45px #173b5512}
@@ -541,5 +541,73 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     }
     .insurance-promo p {
         font-size: 11px;
+    }
+}
+
+/* Compact balance card: reduce vertical size and internal contents */
+.balance-card {
+    min-height: 0;
+    height: 250px;
+    padding-top: 14px;
+    padding-bottom: 10px;
+}
+
+.balance-card .balance-top {
+    font-size: 11px;
+}
+
+.balance-card .balance-line {
+    margin-top: 3px;
+    min-height: 0;
+    gap: 8px;
+}
+
+.balance-card .balance {
+    font-size: clamp(25px, 6vw, 34px);
+    line-height: 1.05;
+}
+
+.balance-card .balance-eye {
+    width: 30px;
+    height: 30px;
+}
+
+.balance-card .balance-eye svg {
+    width: 23px;
+    height: 23px;
+}
+
+.balance-card .quick-actions {
+    padding-top: 10px;
+    gap: 8px;
+}
+
+.balance-card .quick-actions button {
+    font-size: clamp(9px, 2.3vw, 12px);
+    gap: 8px;
+}
+
+.balance-card .quick-actions b {
+    width: clamp(44px, 12vw, 60px);
+    height: clamp(44px, 12vw, 60px);
+}
+
+.balance-card .quick-actions b img,
+.balance-card .quick-actions b svg {
+    width: 24px;
+    height: 24px;
+}
+
+@media (max-width: 380px) {
+    .balance-card {
+        height: 250px;
+        min-height: 0;
+        padding-top: 14px;
+        padding-bottom: 10px;
+    }
+
+    .balance-card .quick-actions b {
+        width: 44px;
+        height: 44px;
     }
 }
