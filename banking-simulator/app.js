@@ -161,11 +161,36 @@
     </div>`);
   }
 
+  function updateMobilePaymentButton() {
+    const form = $("#mobileSendForm");
+    const button = $("#mobileMakePayment");
+    if (!form || !button) return;
+    const phone = form.querySelector('[name="recipient"]');
+    const amount = form.querySelector('[name="amount"]');
+    const validPhone = phone && /^[+\\d\\s()-]{9,16}$/.test(phone.value.trim());
+    const validAmount = amount && Number(amount.value) > 0;
+    button.disabled = !(validPhone && validAmount);
+  }
+
+  function renderSendMobile(mode = "self") {
+    const self = mode === "self";
+    const mobile = String(state.mobile || "").trim();
+    const formattedMobile = mobile.startsWith("+") ? mobile : (mobile.startsWith("0") ? "+254 " + mobile.slice(1) : (mobile ? "+254 " + mobile : "+254 116143971"));
+    const customer = escapeHtml(String(state.customerName || "FRANCIS ONDIGO").toUpperCase());
+    const phoneField = self
+      ? '<div class="mobile-form-field self-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="self-mobile-number"><span>' + escapeHtml(formattedMobile) + '</span></div><div class="self-recipient-card"><strong>' + customer + '</strong><span class="mpesa-choice"><i class="mpesa-mark">S</i><select aria-label="Mobile money provider" name="provider"><option>M-Pesa</option><option>Airtel Money</option><option>T-Kash</option></select></span></div><input type="hidden" id="sendRecipient" name="recipient" value="' + escapeHtml(formattedMobile) + '" required></div>'
+      : '<div class="mobile-form-field other-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="other-mobile-input"><span class="country-code">+254</span><input id="sendRecipient" name="recipient" type="tel" inputmode="tel" placeholder="Enter Mobile Number" maxlength="16" required><button type="button" class="mobile-contact-search" aria-label="Search contacts" data-mobile-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div></div>';
+    const source = '<div class="mobile-source-block"><label>Source of Funds</label><button type="button" class="mobile-source-row" data-source-menu><span><strong>134****884</strong><small>Available Balance: KES *****</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>';
+    const favourites = self ? "" : '<div class="mobile-favourites"><label>Favourites</label><div class="mobile-favourites-empty"><svg class="favourite-bookmark" viewBox="0 0 48 54" aria-hidden="true"><path d="M10 4h27v43L23.5 38 10 47Z"></path><path d="M7 8 34 3l8 6v37l-8 4V13L7 18Z"></path><path d="m23 13 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.7 2.5.9-5.3-3.9-3.7 5.4-.8Z"></path></svg><div><span>No favourites found</span><button type="button" data-add-favourite><b>＋</b> Add Favourite</button></div></div></div>';
+    const markup = '<div class="mobile-send-page"><div class="mobile-send-tabs" role="tablist" aria-label="Send to Mobile type"><button type="button" role="tab" aria-selected="' + self + '" class="' + (self ? "active" : "") + '" data-mobile-mode="self">Send to Self</button><button type="button" role="tab" aria-selected="' + (!self) + '" class="' + (!self ? "active" : "") + '" data-mobile-mode="other">Send to Other</button></div><form id="mobileSendForm" data-action="send" novalidate>' + source + favourites + phoneField + '<div class="mobile-form-field mobile-amount-field"><label for="sendAmount">Amount</label><div class="mobile-input-with-prefix"><span>KES</span><input id="sendAmount" name="amount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Enter Amount" required></div></div><div class="mobile-form-field mobile-reason-field"><label for="sendReason">Reason for Payment (optional)</label><input id="sendReason" name="description" type="text" placeholder="Reason for Payment"></div><button type="submit" id="mobileMakePayment" class="mobile-make-payment" disabled>Make Payment</button></form></div>';
+    pageTemplate("Send to Mobile", markup);
+    updateMobilePaymentButton();
+  }
   function showPage(page) {
     previousPage = currentPage;
     switch (page) {
       case "send":
-        formPage("Send to Mobile", "Simulate sending money to a mobile number.", field("Recipient mobile number", "recipient", "07XXXXXXXX", "tel", 'maxlength="15" required') + amountField() + field("Description (optional)", "description", "e.g. Personal transfer"), "Review transfer", "send");
+        renderSendMobile("self");
         break;
       case "transfer":
         formPage("Send to Bank", "Simulate a transfer to another bank account.", field("Bank name", "bankName", "Select or enter bank", "text", "required") + field("Account number", "accountNumber", "Enter account number", "text", "required") + field("Recipient name", "recipientName", "Account holder name", "text", "required") + amountField(), "Continue", "transfer");
@@ -422,6 +447,12 @@
   }
 
   document.addEventListener("click", event => {
+    const mobileModeButton = event.target.closest("[data-mobile-mode]");
+    if (mobileModeButton) { renderSendMobile(mobileModeButton.dataset.mobileMode); return; }
+    if (event.target.closest("[data-add-favourite]")) { toast("No saved favourites yet."); return; }
+    if (event.target.closest("[data-mobile-search]")) { toast("Contact search is not available in this demo."); return; }
+    if (event.target.closest("[data-source-menu]")) { toast("Source of Funds: 134****884"); return; }
+
     const closeButton = event.target.closest("#closeSendMobile");
     if (closeButton || event.target.id === "sendMobileOverlay") {
       closeSendMobileSheet();
@@ -474,6 +505,12 @@
   });
 
   document.addEventListener("submit", event => {
+    if (event.target.id === "mobileSendForm") {
+      event.preventDefault();
+      updateMobilePaymentButton();
+      if (event.target.checkValidity()) handleForm(event.target);
+      else toast("Enter a valid mobile number and amount.");
+    }
     if (event.target.id === "bankingForm") {
       event.preventDefault();
       handleForm(event.target);
@@ -490,6 +527,7 @@
   });
 
   document.addEventListener("input", event => {
+    if (event.target.closest("#mobileSendForm")) updateMobilePaymentButton();
     if (event.target.id === "serviceSearch") {
       const term = event.target.value.toLowerCase();
       $$(".bank-service").forEach(item => item.classList.toggle("service-hidden", !item.textContent.toLowerCase().includes(term)));
