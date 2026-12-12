@@ -625,3 +625,17 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     }
 }
 
+
+/* Further reduce balance card height only */
+.balance-card {
+    height: 210px;
+    min-height: 0;
+}
+
+@media (max-width: 380px) {
+    .balance-card {
+        height: 210px;
+        min-height: 0;
+    }
+}
+
