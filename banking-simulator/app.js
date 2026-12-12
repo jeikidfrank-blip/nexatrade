@@ -174,9 +174,9 @@
 
   function renderSendMobile(mode = "self") {
     const self = mode === "self";
-    const mobile = String(state.mobile || "").trim();
-    const formattedMobile = mobile.startsWith("+") ? mobile : (mobile.startsWith("0") ? "+254 " + mobile.slice(1) : (mobile ? "+254 " + mobile : "+254 116143971"));
-    const customer = escapeHtml(String(state.customerName || "FRANCIS ONDIGO").toUpperCase());
+    // Match the reference Send to Self screen without changing account login details.
+    const formattedMobile = "+254 116143971";
+    const customer = "FRANCIS ONDIGO";
     const phoneField = self
       ? '<div class="mobile-form-field self-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="self-mobile-number"><span>' + escapeHtml(formattedMobile) + '</span></div><div class="self-recipient-card"><strong>' + customer + '</strong><span class="mpesa-choice"><i class="mpesa-mark">S</i><select aria-label="Mobile money provider" name="provider"><option>M-Pesa</option><option>Airtel Money</option><option>T-Kash</option></select></span></div><input type="hidden" id="sendRecipient" name="recipient" value="' + escapeHtml(formattedMobile) + '" required></div>'
       : '<div class="mobile-form-field other-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="other-mobile-input"><span class="country-code">+254</span><input id="sendRecipient" name="recipient" type="tel" inputmode="tel" placeholder="Enter Mobile Number" maxlength="16" required><button type="button" class="mobile-contact-search" aria-label="Search contacts" data-mobile-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div></div>';
