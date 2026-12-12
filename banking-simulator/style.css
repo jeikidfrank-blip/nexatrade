@@ -475,3 +475,71 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     line-height: 1.25;
     font-weight: 650;
 }
+
+/* KCB insurance announcement banner */
+.insurance-promo {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: 12px;
+    min-height: 76px;
+    box-sizing: border-box;
+    padding: 12px 13px;
+    margin: 0 0 19px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f1f2f3;
+    color: #252a30;
+}
+
+.insurance-promo-accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: #0878bd;
+}
+
+.insurance-promo-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+    color: #0878bd;
+}
+
+.insurance-promo-icon svg {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.insurance-promo p {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: #30363d;
+}
+
+.insurance-promo p strong {
+    font-weight: 750;
+    color: #171d25;
+}
+
+@media (max-width: 360px) {
+    .insurance-promo {
+        gap: 9px;
+        padding: 10px 11px;
+    }
+    .insurance-promo p {
+        font-size: 11px;
+    }
+}
