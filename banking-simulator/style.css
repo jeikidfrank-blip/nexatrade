@@ -689,7 +689,7 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
 /* Send to Mobile — Self / Other screens */
 .mobile-send-page{width:100%;max-width:560px;margin:0 auto;padding:0 18px 28px;color:#20252b}
 .mobile-send-tabs{display:grid;grid-template-columns:1fr 1fr;align-items:end;margin:0 -2px 28px;border-bottom:1px solid #e7e9eb}
-.mobile-send-tabs button{height:68px;border:0;border-bottom:3px solid transparent;background:transparent;color:#72777d;font:600 15px inherit;cursor:pointer}
+.mobile-send-tabs button{height:68px;border:0;border-bottom:3px solid transparent;background:transparent;color:#72777d;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .mobile-send-tabs button.active{border-bottom-color:#287e82;color:#287e82}
 #mobileSendForm{display:flex;flex-direction:column;gap:0}
 .mobile-send-page label{display:block;margin:0 0 13px;color:#20252b;font-size:15px;font-weight:550}
