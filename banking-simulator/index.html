@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -7,16 +7,16 @@
   <meta name="description" content="Standalone simulated mobile banking prototype.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
-  <title>KCB â€” Standalone Banking Simulator</title>
+  <title>KCB &mdash; Standalone Banking Simulator</title>
 </head>
 <body>
-  <div class="sim-banner">KCB DEMO SIMULATOR â€¢ NOT AN OFFICIAL BANKING APP</div>
+  <div class="sim-banner">KCB DEMO SIMULATOR &bull; NOT AN OFFICIAL BANKING APP</div>
 
   <main id="app">
     <section id="welcome" class="screen welcome-screen">
       <div class="hero">
         <div class="hero-art" aria-hidden="true">
-          <div class="wallet"></div><div class="phone-art"><span>â€¢â€¢â€¢â€¢</span><b>PAY</b></div>
+          <div class="wallet"></div><div class="phone-art"><span>&bull;&bull;&bull;&bull;</span><b>PAY</b></div>
         </div>
         <p class="eyebrow">A SIMPLE WAY TO MANAGE YOUR MONEY</p>
         <h1>Welcome back</h1>
@@ -34,7 +34,7 @@
     </section>
 
     <section id="pin" class="screen pin-screen hidden">
-      <button class="back" id="backWelcome" aria-label="Go back">â†</button>
+      <button class="back" id="backWelcome" aria-label="Go back">&#8592;</button>
       <h2>Enter demo PIN</h2>
       <p class="muted center">Enter 4 digits to open the simulator.</p>
       <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
@@ -42,7 +42,7 @@
         <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
         <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
         <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
-        <span></span><button data-key="0">0</button><button data-key="delete" aria-label="Delete">âŒ«</button>
+        <span></span><button data-key="0">0</button><button data-key="delete" aria-label="Delete">&#9003;</button>
       </div>
       <p class="muted center tiny">Demo PIN: <strong>1234</strong></p>
       <p id="pinError" class="error center" role="status"></p>
@@ -52,11 +52,11 @@
       <header class="topbar">
         <div class="avatar">D</div>
         <div class="greeting"><small>Good afternoon</small><strong>DEMO CUSTOMER</strong></div>
-        <button class="icon-btn" id="qrBtn" aria-label="Scan QR">â–¦</button><button class="icon-btn" id="notificationsBtn" aria-label="Notifications">â™§</button>
+        <button class="icon-btn" id="qrBtn" aria-label="Scan QR">&#9638;</button><button class="icon-btn" id="notificationsBtn" aria-label="Notifications">&#128276;</button>
       </header>
 
       <div class="balance-card">
-        <div class="balance-top"><span>Balance (â€¢â€¢â€¢â€¢ 5678)</span></div>
+        <div class="balance-top"><span>Balance (&bull;&bull;&bull;&bull; 5678)</span></div>
         <div class="balance-line"><div class="balance" id="balance">KES 125,450.00</div><button id="toggleBalance" class="balance-eye" aria-label="Hide account balance" aria-pressed="false" title="Show or hide balance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <div class="quick-actions">
           <button data-page="send"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/></svg></b><span>Send to<br>Mobile</span></button>
@@ -121,23 +121,23 @@
       </section>
 
       <nav class="bottom-nav">
-        <button class="active" data-tab="home">âŒ‚<span>Home</span></button>
-        <button data-tab="transact">â–¤<span>Transact</span></button>
-        <button class="explore-tab" data-tab="explore">â—Ž<span>Explore</span></button>
-        <button data-tab="account">â™™<span>Account</span></button>
-        <button data-tab="help">â—Œ<span>Help</span></button>
+        <button class="active" data-tab="home">&#8962;<span>Home</span></button>
+        <button data-tab="transact">&#8644;<span>Transact</span></button>
+        <button class="explore-tab" data-tab="explore">&#9678;<span>Explore</span></button>
+        <button data-tab="account">&#128100;<span>Account</span></button>
+        <button data-tab="help">&#9432;<span>Help</span></button>
       </nav>
     </section>
 
     <section id="page" class="screen page-screen hidden">
-      <header class="page-header"><button class="back" id="pageBack">â†</button><h2 id="pageTitle">Transact</h2></header>
+      <header class="page-header"><button class="back" id="pageBack">&#8592;</button><h2 id="pageTitle">Transact</h2></header>
       <div id="pageContent" class="page-content"></div>
       <nav class="bottom-nav">
-        <button data-tab="home">âŒ‚<span>Home</span></button>
-        <button data-tab="transact">â–¤<span>Transact</span></button>
-        <button class="explore-tab" data-tab="explore">â—Ž<span>Explore</span></button>
-        <button data-tab="account">â™™<span>Account</span></button>
-        <button data-tab="help">â—Œ<span>Help</span></button>
+        <button data-tab="home">&#8962;<span>Home</span></button>
+        <button data-tab="transact">&#8644;<span>Transact</span></button>
+        <button class="explore-tab" data-tab="explore">&#9678;<span>Explore</span></button>
+        <button data-tab="account">&#128100;<span>Account</span></button>
+        <button data-tab="help">&#9432;<span>Help</span></button>
       </nav>
     </section>
   </main>
