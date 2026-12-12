@@ -653,3 +653,12 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     }
 }
 
+
+/* Keep ABEL, QR and notifications visible while scrolling */
+.bank-screen .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
