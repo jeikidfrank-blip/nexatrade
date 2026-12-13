@@ -821,3 +821,40 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   .mobile-input-with-prefix input { font-size: 12px; }
   .mobile-make-payment { font-size: 12px; }
 }
+
+/* PIN SCREEN - IMPROVED VERTICAL SPACING */
+.pin-screen {
+  padding: 22px 25px 38px;
+}
+
+.pin-screen h2 {
+  text-align: center;
+  margin: 14px 0 0;
+  padding: 8px 0;
+  line-height: 1.4;
+}
+
+.pin-screen .pin-dots {
+  margin: 52px 0 42px;
+}
+
+.pin-screen .keypad {
+  row-gap: 13px;
+  column-gap: 12px;
+}
+
+.pin-screen .keypad button {
+  height: 64px;
+}
+
+.pin-screen > p.muted.tiny {
+  margin: 38px 0 12px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.pin-screen #pinError {
+  margin-top: 12px;
+  min-height: 18px;
+}
+
