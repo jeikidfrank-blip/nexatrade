@@ -23,17 +23,18 @@ html, body { min-height:100%; }
   position:absolute;
   inset:0;
   transform:translateX(100%);
-  background-image:url("./assets/welcome-slides.webp");
+  background-image:url("./assets/promo-gift-shop.jpg");
   background-repeat:no-repeat;
   background-size:100% 500%;
   transition:transform .72s cubic-bezier(.22,.75,.25,1);
   will-change:transform;
 }
-.welcome-slide:nth-child(1) { background-position:0 0%; }
-.welcome-slide:nth-child(2) { background-position:0 25%; }
-.welcome-slide:nth-child(3) { background-position:0 50%; }
-.welcome-slide:nth-child(4) { background-position:0 75%; }
-.welcome-slide:nth-child(5) { background-position:0 100%; }
+.welcome-slide { background-size:cover; background-position:center; }
+.welcome-slide:nth-child(1) { background-image:url("./assets/promo-gift-shop.jpg"); }
+.welcome-slide:nth-child(2) { background-image:url("./assets/promo-groceries.jpg"); }
+.welcome-slide:nth-child(3) { background-image:url("./assets/promo-mmf.jpg"); }
+.welcome-slide:nth-child(4) { background-image:url("./assets/save.jpg"); }
+.welcome-slide:nth-child(5) { background-image:url("./assets/cards.jpg"); }
 .welcome-slide.is-active { transform:translateX(0); }
 .welcome-slide.is-leaving { transform:translateX(-100%); }
 .welcome-sheet {
