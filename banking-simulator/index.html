@@ -7,28 +7,35 @@
   <meta name="description" content="Standalone simulated mobile banking prototype.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./welcome-page.css">
   <title>KCB &mdash; Standalone Banking Simulator</title>
 </head>
 <body>
 
   <main id="app">
     <section id="welcome" class="screen welcome-screen">
-      <div class="hero">
-        <div class="hero-art" aria-hidden="true">
-          <div class="wallet"></div><div class="phone-art"><span>&bull;&bull;&bull;&bull;</span><b>PAY</b></div>
+      <div class="welcome-carousel" aria-label="Common Cents features">
+        <div class="welcome-slides">
+          <div class="welcome-slide is-active" role="img" aria-label="Common Cents shopping and KCB Till"></div>
+          <div class="welcome-slide" role="img" aria-label="Common Cents M-Pesa Till and Paybill"></div>
+          <div class="welcome-slide" role="img" aria-label="Common Cents eCitizen payments"></div>
+          <div class="welcome-slide" role="img" aria-label="Common Cents KRA payments"></div>
+          <div class="welcome-slide" role="img" aria-label="Common Cents shopping and KCB Till"></div>
         </div>
-        <p class="eyebrow">A SIMPLE WAY TO MANAGE YOUR MONEY</p>
-        <h1>Welcome back</h1>
-        <p class="muted light">Explore a colourful standalone banking simulator.</p>
       </div>
-      <div class="sheet">
-        <h2>Sign in</h2>
-        <p class="muted">Continue using your demo profile.</p>
-        <label for="mobile">Mobile number</label>
-        <input id="mobile" inputmode="tel" autocomplete="tel" value="0712345678" maxlength="15">
-        <button class="primary full" id="continueBtn">Continue</button>
-        <button class="outline full" id="helpBtn">Help &amp; Support</button>
-        <p class="tiny center">Demo only. No real account or funds are accessed.</p>
+      <div class="welcome-sheet">
+        <div class="welcome-sheet-heading">
+          <span class="welcome-back-arrow" aria-hidden="true">←</span>
+          <h1>Welcome Back</h1>
+          <span class="welcome-heading-spacer" aria-hidden="true"></span>
+        </div>
+        <p class="welcome-description">We're thrilled to have you back. Let's dive right in and start transacting.</p>
+        <div class="welcome-actions">
+          <button class="welcome-login-button" id="welcomeLoginBtn" type="button">Log in as <span id="welcomeLoginLabel">071234****78</span></button>
+          <button class="welcome-help-button" id="helpBtn" type="button">Help &amp; Support</button>
+        </div>
+        <input id="mobile" type="tel" value="0712345678" autocomplete="tel" aria-hidden="true" tabindex="-1">
+        <button id="continueBtn" type="button" tabindex="-1" aria-hidden="true">Continue</button>
       </div>
     </section>
 
@@ -174,6 +181,7 @@
   </div>
   <div id="toast" class="toast" role="status"></div>
   <script src="./app.js"></script>
+  <script src="./welcome-carousel.js" defer></script>
   <script src="./promo-carousel.js" defer></script>
 </body>
 </html>
