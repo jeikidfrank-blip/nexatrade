@@ -56,6 +56,9 @@
   let currentPage = "home";
   let previousPage = "home";
   let toastTimer;
+  let transactionSearch = "";
+  let transactionFilter = "all";
+  let transactionFilterOpen = false;
 
   // Shared demo ledger: read-only from the Banking Simulator.
   let sharedBalance = null;
@@ -148,7 +151,7 @@
         detail: String(tx.details || tx.reference || "Demo transaction"),
         amount: Number(tx.amount) || 0,
         date: tx.created_at || today(),
-        status: "Successful"
+        status: String(tx.status || tx.transaction_status || tx.payment_status || "Successful")
       }));
 
       sharedLedgerLoaded = true;
@@ -161,6 +164,7 @@
 
     renderBalance();
     renderTransactions("#recentTransactions", 5);
+    refreshAllTransactionRows();
   }
 
   function renderBalance() {
@@ -230,6 +234,7 @@
 
   function pageTemplate(title, html) {
     currentPage = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    $("#page")?.classList.toggle("is-transactions-page", currentPage === "all-transactions");
     $("#pageTitle").textContent = title;
     $("#pageContent").innerHTML = html;
     setScreen("page");
@@ -331,7 +336,24 @@
           <form id="loanForm">${field("Loan amount (KES)", "loanAmount", "e.g. 10000", "number", 'min="1" required')}${field("Repayment period (months)", "months", "e.g. 6", "number", 'min="1" max="60" required')}<button class="primary" type="submit">Calculate estimate</button></form><div id="loanResult" class="muted"></div></div>`);
         break;
       case "transactions":
-        pageTemplate("Transactions", `<div class="section-heading"><h3>All transactions</h3><button data-action="download-csv">Download CSV</button></div><div class="transactions">${transactionRows()}</div>`);
+        transactionSearch = "";
+        transactionFilter = "all";
+        transactionFilterOpen = false;
+        pageTemplate("All Transactions", `<div class="all-transactions-page">
+          <label class="transaction-search" for="transactionSearch">
+            <span aria-hidden="true">⌕</span>
+            <input id="transactionSearch" type="search" placeholder="Search transaction" autocomplete="off">
+          </label>
+          <div id="transactionFilterPanel" class="transaction-filter-panel hidden" aria-label="Filter transactions">
+            <button type="button" data-tx-filter="all" class="is-selected">All</button>
+            <button type="button" data-tx-filter="incoming">Money in</button>
+            <button type="button" data-tx-filter="outgoing">Money out</button>
+            <button type="button" data-tx-filter="successful">Successful</button>
+            <button type="button" data-tx-filter="failed">Failed</button>
+          </div>
+          <div id="allTransactionRows">${transactionRows()}</div>
+        </div>`);
+        $("#page")?.classList.add("is-transactions-page");
         break;
       case "statements":
         pageTemplate("Statements", `<div class="statement-card"><h3>Account statement</h3><p class="muted">Download a statement of your simulated transactions.</p><p><strong>Account:</strong> Demo •••• 5678</p><p><strong>Available balance:</strong> ${money(state.balance)}</p><button class="primary full" data-action="download-statement">Download statement (CSV)</button></div><div class="transactions">${transactionRows()}</div>`);
@@ -383,8 +405,75 @@
   }
 
   function transactionRows() {
-    if (!state.transactions.length) return '<div class="empty-state">No transactions yet.</div>';
-    return state.transactions.map(tx => `<div class="tx"><div class="tx-icon">${tx.amount >= 0 ? "↓" : "↑"}</div><div class="tx-info"><strong>${escapeHtml(tx.type)}</strong><small>${escapeHtml(tx.detail)} · ${shortDate(tx.date)} · ${escapeHtml(tx.status)}</small></div><div class="tx-amount ${tx.amount >= 0 ? "positive" : "negative"}">${tx.amount >= 0 ? "+" : "−"}${money(Math.abs(tx.amount))}</div></div>`).join("");
+    // The shared ledger contains NexaTrade activity; local entries cover simulator-only actions.
+    const byId = new Map();
+    [...state.transactions, ...sharedTransactions].forEach((tx, index) => {
+      const key = String(tx.id || `${tx.date || ""}-${tx.type || ""}-${tx.amount || 0}-${index}`);
+      byId.set(key, tx);
+    });
+
+    const query = transactionSearch.trim().toLowerCase();
+    const entries = [...byId.values()]
+      .filter(tx => {
+        const amount = Number(tx.amount) || 0;
+        const status = String(tx.status || "Successful").toLowerCase();
+        if (transactionFilter === "incoming" && amount < 0) return false;
+        if (transactionFilter === "outgoing" && amount >= 0) return false;
+        if (transactionFilter === "successful" && !status.includes("success")) return false;
+        if (transactionFilter === "failed" && !status.includes("fail")) return false;
+        if (!query) return true;
+        const searchable = [tx.type, tx.detail, tx.status, tx.id, money(Math.abs(amount)), shortDate(tx.date || today())]
+          .join(" ").toLowerCase();
+        return searchable.includes(query);
+      })
+      .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+
+    if (!entries.length) {
+      return `<div class="empty-state">${query || transactionFilter !== "all" ? "No matching transactions found." : "No transactions yet."}</div>`;
+    }
+
+    const groups = new Map();
+    entries.forEach(tx => {
+      const date = new Date(tx.date || today());
+      const dayLabel = Number.isNaN(date.getTime())
+        ? "Date unavailable"
+        : new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+      if (!groups.has(dayLabel)) groups.set(dayLabel, []);
+      groups.get(dayLabel).push(tx);
+    });
+
+    return [...groups.entries()].map(([day, transactions]) => `
+      <section class="transaction-date-group">
+        <h3>${escapeHtml(day)}</h3>
+        <div class="all-transactions-list">
+          ${transactions.map(tx => {
+            const incoming = Number(tx.amount) >= 0;
+            const status = String(tx.status || "Successful");
+            const failed = status.toLowerCase().includes("fail");
+            const amountText = `${incoming ? "" : "− "}${money(Math.abs(Number(tx.amount) || 0))}`;
+            const date = new Date(tx.date || today());
+            const dateText = Number.isNaN(date.getTime())
+              ? day
+              : new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+            return `<article class="all-transaction-row">
+              <div class="all-transaction-icon ${incoming ? "incoming" : "outgoing"}" aria-hidden="true">${incoming ? "↙" : "↗"}</div>
+              <div class="all-transaction-info">
+                <strong>${escapeHtml(tx.type || "Transaction")}</strong>
+                <small>${escapeHtml(dateText)}</small>
+              </div>
+              <div class="all-transaction-amount">
+                <strong>${amountText}</strong>
+                <small class="${failed ? "failed" : "successful"}">${escapeHtml(status)}</small>
+              </div>
+            </article>`;
+          }).join("")}
+        </div>
+      </section>`).join("");
+  }
+
+  function refreshAllTransactionRows() {
+    const container = $("#allTransactionRows");
+    if (container) container.innerHTML = transactionRows();
   }
 
   function validateAmount(form) {
@@ -569,6 +658,23 @@
     const pageButton = event.target.closest("[data-page]");
     if (pageButton) { showPage(pageButton.dataset.page); return; }
 
+    const filterToggle = event.target.closest("[data-action='toggle-transaction-filter']");
+    if (filterToggle) {
+      transactionFilterOpen = !transactionFilterOpen;
+      $("#transactionFilterPanel")?.classList.toggle("hidden", !transactionFilterOpen);
+      return;
+    }
+
+    const transactionFilterButton = event.target.closest("[data-tx-filter]");
+    if (transactionFilterButton) {
+      transactionFilter = transactionFilterButton.dataset.txFilter;
+      $$("#transactionFilterPanel [data-tx-filter]").forEach(button =>
+        button.classList.toggle("is-selected", button === transactionFilterButton)
+      );
+      refreshAllTransactionRows();
+      return;
+    }
+
     const tab = event.target.closest("[data-tab]");
     if (tab) {
       const name = tab.dataset.tab;
@@ -620,6 +726,10 @@
 
   document.addEventListener("input", event => {
     if (event.target.closest("#mobileSendForm")) updateMobilePaymentButton();
+    if (event.target.id === "transactionSearch") {
+      transactionSearch = event.target.value || "";
+      refreshAllTransactionRows();
+    }
     if (event.target.id === "serviceSearch") {
       const term = event.target.value.toLowerCase();
       $$(".bank-service").forEach(item => item.classList.toggle("service-hidden", !item.textContent.toLowerCase().includes(term)));

@@ -858,3 +858,49 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   min-height: 18px;
 }
 
+
+
+/* All Transactions page — reference-matched layout */
+.transactions-header-filter{display:none;width:38px;height:38px;flex:none;border:0;background:transparent;padding:8px 4px;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.transactions-header-filter span{display:block;height:2.5px;border-radius:3px;background:#263746}
+.transactions-header-filter span:nth-child(1){width:27px}
+.transactions-header-filter span:nth-child(2){width:20px}
+.transactions-header-filter span:nth-child(3){width:13px}
+.is-transactions-page .page-header{position:relative;justify-content:space-between;gap:0;height:66px;padding:0 14px;border-bottom:0}
+.is-transactions-page .page-header h2{position:absolute;left:52px;right:52px;margin:0;text-align:center;font-size:19px;font-weight:800;color:#172b3a;pointer-events:none}
+.is-transactions-page .page-header .back{z-index:1;font-size:27px;width:34px;height:40px;padding:0;background:transparent;color:#172b3a}
+.is-transactions-page .transactions-header-filter{display:flex;z-index:1}
+.is-transactions-page .page-content{padding:12px 18px 105px}
+.all-transactions-page{width:100%}
+.transaction-search{height:54px;display:flex;align-items:center;gap:12px;padding:0 15px;margin:0 0 34px;background:#f4f5f6;border-radius:9px;color:#273746}
+.transaction-search>span{font-size:28px;line-height:1;font-weight:400}
+.transaction-search input{width:100%;height:100%;min-width:0;border:0;outline:0;background:transparent;color:#253746;font-size:15px}
+.transaction-search input::placeholder{color:#7d858b;opacity:1}
+.transaction-search input:focus{box-shadow:none}
+.transaction-filter-panel{display:flex;flex-wrap:wrap;gap:7px;padding:0 0 18px;margin-top:-22px}
+.transaction-filter-panel button{border:1px solid #e5e9ec;border-radius:18px;background:#fff;color:#58656f;padding:7px 11px;font-size:11px;font-weight:650}
+.transaction-filter-panel button.is-selected{background:#eaf3f8;border-color:#cbdde8;color:#075b98}
+.transaction-date-group{margin:0 0 29px}
+.transaction-date-group>h3{margin:0 0 28px;color:#171d25;font-size:15px;font-weight:800;letter-spacing:-.1px}
+.all-transactions-list{display:flex;flex-direction:column;gap:0}
+.all-transaction-row{display:flex;align-items:center;gap:13px;min-height:82px;padding:8px 2px;margin-bottom:22px}
+.all-transaction-row:last-child{margin-bottom:0}
+.all-transaction-icon{width:49px;height:49px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:25px;font-weight:700;box-shadow:0 2px 5px #0000000c}
+.all-transaction-icon.incoming{background:#61c51c}
+.all-transaction-icon.outgoing{background:#f04420}
+.all-transaction-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.all-transaction-info strong{font-size:15px;line-height:1.2;font-weight:550;color:#333b40;overflow-wrap:anywhere}
+.all-transaction-info small{font-size:12px;color:#84918b}
+.all-transaction-amount{flex:none;min-width:112px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right}
+.all-transaction-amount strong{font-size:15px;line-height:1.2;font-weight:500;color:#3d4549;white-space:nowrap}
+.all-transaction-amount small{font-size:11px;color:#7d9b73;white-space:nowrap}
+.all-transaction-amount small.failed{color:#d74737}
+.all-transaction-amount small.successful{color:#7d9b73}
+@media(max-width:380px){
+  .is-transactions-page .page-content{padding-inline:14px}
+  .transaction-search{height:50px;margin-bottom:29px}
+  .all-transaction-row{gap:10px;min-height:74px;margin-bottom:18px}
+  .all-transaction-icon{width:43px;height:43px;font-size:22px}
+  .all-transaction-info strong,.all-transaction-amount strong{font-size:13px}
+  .all-transaction-amount{min-width:102px}
+}
