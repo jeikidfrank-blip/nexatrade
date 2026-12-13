@@ -1,4 +1,4 @@
-﻿-- NexaTrade to Banking Simulator integration
+-- NexaTrade to Banking Simulator integration
 -- DEMO ONLY. No real KCB transfer or payment rail is involved.
 
 -- 1. Extend the existing NexaTrade transaction history.
@@ -97,6 +97,7 @@ DECLARE
   v_user_id uuid;
   v_balance numeric(14,2);
   v_simulator_balance numeric(14,2);
+  v_kes_amount numeric(14,2);
   v_existing public.real_test_transactions%ROWTYPE;
   v_transaction_id uuid;
   v_reference text;
@@ -112,6 +113,8 @@ BEGIN
      OR round(p_amount, 2) <> p_amount THEN
     RAISE EXCEPTION 'Invalid withdrawal amount.';
   END IF;
+
+  v_kes_amount := round(p_amount * 130.12, 2);
 
   IF p_request_id IS NULL THEN
     RAISE EXCEPTION 'A request ID is required.';
@@ -209,7 +212,7 @@ BEGIN
 
   -- Credit the Banking Simulator.
   UPDATE public.banking_simulator_demo_account
-  SET balance = balance + p_amount
+  SET balance = balance + v_kes_amount
   WHERE id = 1
   RETURNING balance INTO v_simulator_balance;
 
@@ -223,7 +226,7 @@ BEGIN
   )
   VALUES (
     'bank_transfer_received',
-    p_amount,
+    v_kes_amount,
     v_simulator_balance,
     v_reference,
     v_transaction_id,
