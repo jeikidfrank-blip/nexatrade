@@ -57,6 +57,31 @@
   let previousPage = "home";
   let toastTimer;
 
+  // Shared demo ledger: read-only from the Banking Simulator.
+  let sharedBalance = null;
+  let sharedTransactions = [];
+  let sharedLedgerLoaded = false;
+  let sharedLedgerError = null;
+  let bankingSupabaseClient = null;
+
+  const bankingSupabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
+
+  try {
+    if (
+      window.supabase?.createClient &&
+      bankingSupabaseConfig.url &&
+      bankingSupabaseConfig.publishableKey
+    ) {
+      bankingSupabaseClient = window.supabase.createClient(
+        bankingSupabaseConfig.url,
+        bankingSupabaseConfig.publishableKey
+      );
+    }
+  } catch (error) {
+    console.warn("Shared demo ledger setup failed:", error);
+    sharedLedgerError = "Supabase setup failed.";
+  }
+
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
     catch (error) { console.warn("Local storage unavailable:", error); }
@@ -85,9 +110,70 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function refreshSharedLedger() {
+    if (!bankingSupabaseClient) {
+      sharedLedgerError = "Supabase is not configured.";
+      sharedLedgerLoaded = false;
+      renderBalance();
+      renderTransactions("#recentTransactions", 5);
+      return;
+    }
+
+    try {
+      const { data, error } = await bankingSupabaseClient.rpc(
+        "banking_simulator_get_demo_ledger"
+      );
+
+      if (error) throw error;
+
+      const ledger = Array.isArray(data) ? data[0] : data;
+
+      if (
+        !ledger ||
+        !Number.isFinite(Number(ledger.balance)) ||
+        !Array.isArray(ledger.transactions)
+      ) {
+        throw new Error("The shared ledger returned an unexpected response.");
+      }
+
+      sharedBalance = Number(ledger.balance);
+
+      sharedTransactions = ledger.transactions.map(tx => ({
+        id: String(tx.id || ""),
+        type: tx.transaction_type === "bank_transfer_received"
+          ? "NexaTrade bank transfer"
+          : tx.transaction_type === "opening_balance"
+            ? "Opening demo balance"
+            : String(tx.transaction_type || "Demo transaction"),
+        detail: String(tx.details || tx.reference || "Demo transaction"),
+        amount: Number(tx.amount) || 0,
+        date: tx.created_at || today(),
+        status: "Successful"
+      }));
+
+      sharedLedgerLoaded = true;
+      sharedLedgerError = null;
+    } catch (error) {
+      console.error("Could not load shared demo ledger:", error);
+      sharedLedgerLoaded = false;
+      sharedLedgerError = error.message || "Could not load shared demo account.";
+    }
+
+    renderBalance();
+    renderTransactions("#recentTransactions", 5);
+  }
+
   function renderBalance() {
     const balance = $("#balance");
-    if (balance) balance.textContent = state.balanceHidden ? "KES *****" : money(state.balance);
+    if (balance) {
+      balance.textContent = state.balanceHidden
+        ? "KES *****"
+        : sharedLedgerLoaded
+          ? money(sharedBalance)
+          : sharedLedgerError
+            ? "Unavailable"
+            : "Loading...";
+    }
     const greeting = $(".greeting strong");
     if (greeting) greeting.textContent = state.customerName;
     const avatar = $(".avatar");
@@ -97,7 +183,12 @@
   function renderTransactions(target, limit = 5) {
     const container = typeof target === "string" ? $(target) : target;
     if (!container) return;
-    const entries = state.transactions.slice(0, limit);
+    if (!sharedLedgerLoaded) {
+      container.innerHTML = `<div class="empty-state">${sharedLedgerError ? "Shared transactions unavailable." : "Loading shared transactions..."}</div>`;
+      return;
+    }
+
+    const entries = sharedTransactions.slice(0, limit);
     if (!entries.length) {
       container.innerHTML = '<div class="empty-state">No transactions yet.</div>';
       return;
@@ -422,6 +513,7 @@
         renderBalance();
         renderTransactions("#recentTransactions", 5);
         setScreen("bank");
+        void refreshSharedLedger();
       } else {
         $("#pinError").textContent = "Incorrect PIN. Please try again.";
         pin = "";
@@ -480,7 +572,7 @@
     const tab = event.target.closest("[data-tab]");
     if (tab) {
       const name = tab.dataset.tab;
-      if (name === "home") { currentPage = "home"; renderBalance(); renderTransactions("#recentTransactions", 5); setScreen("bank"); }
+      if (name === "home") { currentPage = "home"; renderBalance(); renderTransactions("#recentTransactions", 5); setScreen("bank"); void refreshSharedLedger(); }
       else if (name === "transact") showPage("more");
       else if (name === "explore") showPage("explore");
       else if (name === "account") showPage("account");
@@ -551,6 +643,7 @@
       renderBalance();
       renderTransactions("#recentTransactions", 5);
       setScreen("bank");
+      void refreshSharedLedger();
     } else {
       showPage(previousPage);
     }

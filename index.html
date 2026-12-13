@@ -187,7 +187,7 @@
       <div class="sidebar-label">MENU</div>
       <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
         <button class="nav-link active" data-view="Trade"><span class="nav-icon">↗</span>Trade</button>
-        <button class="nav-link" data-view="Markets"><span class="nav-icon">⌁</span>Markets</button>
+        <button class="nav-link" data-view="Markets"><span class="nav-icon">○</span>Markets</button>
         <button class="nav-link" data-view="History"><span class="nav-icon">▤</span>History</button>
         <button class="nav-link" data-view="Transfer"><span class="nav-icon">⇄</span>Internal transfer</button>
         <button class="nav-link" id="promotions-button" type="button">
@@ -291,7 +291,7 @@
               <button type="button" class="notifications-menu-item" id="open-messages-app">Open Messages app</button>
             </div>
           </div>
-          <button class="button button-outline add-funds" id="open-funds" aria-label="Add demo funds">＋ <span>Add
+          <button class="button button-outline add-funds" id="open-funds" aria-label="Add demo funds">+ <span>Add
               funds</span></button>
         </div>
       </header>
@@ -659,7 +659,7 @@
                 </thead>
                 <tbody id="demo-transactions-body">
                   <tr class="empty-row">
-                    <td colspan="5"><span class="empty-icon">＋</span><strong>No transactions yet</strong><span>Your
+                    <td colspan="5"><span class="empty-icon">+</span><strong>No transactions yet</strong><span>Your
                         deposits and withdrawals will appear here.</span></td>
                   </tr>
                 </tbody>
@@ -687,7 +687,7 @@
                 </thead>
                 <tbody id="positions-body">
                   <tr class="empty-row">
-                    <td colspan="5"><span class="empty-icon">⌁</span><strong>No open positions yet</strong><span>Place a
+                    <td colspan="5"><span class="empty-icon">○</span><strong>No open positions yet</strong><span>Place a
                         demo trade to see it here.</span></td>
                   </tr>
                 </tbody>
@@ -770,7 +770,7 @@
   <div class="modal-backdrop" id="funds-modal" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="funds-title">
       <button class="modal-close" id="close-funds" aria-label="Close dialog">×</button>
-      <div class="modal-mark">＋</div>
+      <div class="modal-mark">+</div>
       <h2 id="funds-title">Deposit demo funds</h2>
       <p id="funds-description">Add demo funds to your demo balance. No real money is involved.</p>
       <div id="funds-action-field" hidden>
@@ -827,44 +827,14 @@
             <label for="funds-withdrawal-bank">SELECT BANK</label>
             <select id="funds-withdrawal-bank" class="withdrawal-bank-input">
               <option value="">Choose your bank</option>
-              <option>KCB Bank Kenya</option>
-              <option>Equity Bank Kenya</option>
-              <option>Co-operative Bank of Kenya</option>
-              <option>Diamond Trust Bank (DTB)</option>
-              <option>Absa Bank Kenya</option>
-              <option>NCBA Bank Kenya</option>
-              <option>Stanbic Bank Kenya</option>
-              <option>Standard Chartered Bank Kenya</option>
-              <option>I&amp;M Bank</option>
-              <option>Family Bank</option>
-              <option>Sidian Bank</option>
-              <option>Prime Bank</option>
-              <option>Bank of Africa Kenya</option>
-              <option>Ecobank Kenya</option>
-              <option>Access Bank Kenya</option>
-              <option>United Bank for Africa (UBA)</option>
-              <option>Gulf African Bank</option>
-              <option>Credit Bank</option>
-              <option>Development Bank of Kenya</option>
-              <option>M-Oriental Bank</option>
-              <option>Victoria Commercial Bank</option>
-              <option>Kingdom Bank</option>
-              <option>Mayfair CIB Bank</option>
-              <option>Paramount Bank</option>
-              <option>African Banking Corporation (ABC Bank)</option>
-              <option>Consolidated Bank of Kenya</option>
-              <option>Citibank N.A. Kenya</option>
-              <option>Guardian Bank</option>
-              <option>DIB Bank Kenya</option>
-              <option>First Community Bank</option>
+              <option value="KCB Bank Kenya">KCB Bank Kenya</option>
             </select>
           </div>
 
           <div class="funds-amount-field">
             <label for="funds-withdrawal-account-name">ACCOUNT HOLDER NAME</label>
             <div class="amount-input-wrap modal-amount">
-              <input id="funds-withdrawal-account-name" type="text" autocomplete="name" maxlength="80"
-                placeholder="Name on bank account" />
+              <input id="funds-withdrawal-account-name" type="text" value="Abel Odhiambo" readonly autocomplete="off" />
             </div>
           </div>
 

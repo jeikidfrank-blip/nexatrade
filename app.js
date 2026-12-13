@@ -92,6 +92,7 @@ const MEGAPAY_STATUS_MAX_POLLS = 20;
 const supabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
 let supabaseClient = null;
 let supabaseSetupError = "";
+let pendingBankWithdrawalRequest = null;
 
 let chartCanvas = null;
 let chartCtx = null;
@@ -1471,7 +1472,7 @@ function renderPositions() {
   if (!positions.length) {
     const row = document.createElement("tr");
     row.className = "empty-row";
-    row.innerHTML = `<td colspan="5"><span class="empty-icon">⌁</span><strong>${state.showingHistory ? "No closed trades yet" : "No open positions yet"}</strong><span>${state.showingHistory ? "Closed trades will appear here." : "Place a trade to see it here."}</span></td>`;
+    row.innerHTML = `<td colspan="5"><span class="empty-icon">○</span><strong>${state.showingHistory ? "No closed trades yet" : "No open positions yet"}</strong><span>${state.showingHistory ? "Closed trades will appear here." : "Place a trade to see it here."}</span></td>`;
     body.append(row);
     return;
   }
@@ -1544,26 +1545,29 @@ function renderDemoDeposits() {
     const transaction = document.createElement("td");
     const transactionType = isDemo ? "deposit" : record.transaction_type;
     const isTransfer = transactionType === "transfer_sent" || transactionType === "transfer_received";
+    const isBankWithdrawal = transactionType === "bank_withdrawal";
 
     transaction.textContent = isDemo
       ? "Demo deposit"
       : transactionType === "withdrawal"
         ? "Withdrawal"
-        : transactionType === "transfer_sent"
+        : isBankWithdrawal
+          ? "Bank withdrawal"
+          : transactionType === "transfer_sent"
           ? `Transfer to ${record.counterparty_identifier || record.counterparty_email || "NexaTrade user"}`
           : transactionType === "transfer_received"
             ? `Transfer from ${record.counterparty_identifier || record.counterparty_email || "NexaTrade user"}`
             : "Deposit";
 
     const amount = document.createElement("td");
-    const prefix = transactionType === "withdrawal" || transactionType === "transfer_sent" ? "-" : "+";
+    const prefix = transactionType === "withdrawal" || isBankWithdrawal || transactionType === "transfer_sent" ? "-" : "+";
     amount.textContent = `${prefix}${money(Number(record.amount))}`;
 
     const balance = document.createElement("td");
     balance.textContent = money(Number(record.balance_after));
 
     const type = document.createElement("td");
-    type.textContent = isTransfer ? "Internal transfer" : transactionType === "withdrawal" ? "Withdrawal" : "Deposit";
+    type.textContent = isTransfer ? "Internal transfer" : isBankWithdrawal ? "Bank withdrawal" : transactionType === "withdrawal" ? "Withdrawal" : "Deposit";
 
     row.append(date, transaction, amount, balance, type);
     body.append(row);
@@ -2974,7 +2978,7 @@ async function submitDemoFunds() {
   if (!isDemo && action === "withdrawal") {
     if (withdrawalMethod === "bank") {
       withdrawalBank = $("#funds-withdrawal-bank").value.trim();
-      withdrawalAccountName = $("#funds-withdrawal-account-name").value.trim();
+      withdrawalAccountName = "Abel Odhiambo";
       withdrawalAccountNumber = $("#funds-withdrawal-account-number").value.replace(/\s/g, "");
 
       if (!withdrawalBank) {
@@ -3012,6 +3016,8 @@ async function submitDemoFunds() {
       state.realTestBalance = await loadRealTestBalance();
       renderBalance();
       await loadRealTestTransactions();
+
+
       return;
     }
 
@@ -3028,7 +3034,7 @@ async function submitDemoFunds() {
       }
     }
 
-    const rpcName = isSet
+    let rpcName = isSet
       ? "demo_set_balance"
       : isDemo
         ? "demo_deposit"
@@ -3036,10 +3042,46 @@ async function submitDemoFunds() {
           ? "real_test_withdraw"
           : "real_test_deposit";
 
-    const { error } = await supabaseClient.rpc(
-      rpcName,
-      isSet ? { p_balance: amount } : { p_amount: amount },
-    );
+    let rpcArgs = isSet
+      ? { p_balance: amount }
+      : { p_amount: amount };
+
+    const isKcbBankWithdrawal =
+      !isDemo && action === "withdrawal" && withdrawalMethod === "bank";
+
+    if (isKcbBankWithdrawal) {
+      const requestFingerprint = [
+        amount.toFixed(2),
+        "KCB Bank Kenya",
+        "Abel Odhiambo",
+        withdrawalAccountNumber
+      ].join("|");
+
+      if (
+        !pendingBankWithdrawalRequest ||
+        pendingBankWithdrawalRequest.fingerprint !== requestFingerprint
+      ) {
+        if (!window.crypto || typeof window.crypto.randomUUID !== "function") {
+          throw new Error("Secure request IDs are unavailable. Please use a modern browser and try again.");
+        }
+
+        pendingBankWithdrawalRequest = {
+          fingerprint: requestFingerprint,
+          id: window.crypto.randomUUID()
+        };
+      }
+
+      rpcName = "real_test_bank_withdraw";
+      rpcArgs = {
+        p_amount: amount,
+        p_request_id: pendingBankWithdrawalRequest.id,
+        p_bank: "KCB Bank Kenya",
+        p_recipient_name: "Abel Odhiambo",
+        p_account_number: withdrawalAccountNumber
+      };
+    }
+
+    const { error } = await supabaseClient.rpc(rpcName, rpcArgs);
 
     if (error) throw error;
 
@@ -3054,6 +3096,12 @@ async function submitDemoFunds() {
       state.realTestBalance = await loadRealTestBalance();
       renderBalance();
       await loadRealTestTransactions();
+
+      if (isKcbBankWithdrawal) {
+        pendingBankWithdrawalRequest = null;
+      }
+
+
     }
 
     closeFundsModal();
@@ -3067,7 +3115,7 @@ async function submitDemoFunds() {
         isWithdrawalConfirmation: true,
         withdrawalTitle: withdrawalMethod === "bank" ? "Bank Withdrawal" : "Withdrawal Submitted",
         withdrawalMessage: withdrawalMethod === "bank"
-          ? "The amount was deducted from your NexaTrade balance."
+          ? "Your demo withdrawal was recorded in the Banking Simulator. No real bank transfer was made."
           : "Your withdrawal was completed.",
         withdrawalReference:
           "NX" + Date.now().toString(36).toUpperCase() +
