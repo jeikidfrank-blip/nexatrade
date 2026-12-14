@@ -510,7 +510,7 @@
 
     const icon = document.createElement("span");
     icon.className = "mobile-notice-icon";
-    icon.textContent = "âœ“";
+    icon.textContent = String.fromCodePoint(0x2713);
 
     const message = document.createElement("p");
     message.className = "mobile-notice-message";
@@ -562,7 +562,7 @@
         <p class="mobile-request-message">Your Send Money to Safaricom request has been submitted and is now being processed. Await confirmation message shortly.</p>
         <div class="mobile-request-details">${details}</div>
         <button type="button" class="mobile-request-favourite" data-action="mobile-request-favourite">
-          <span class="mobile-favourite-ribbon" aria-hidden="true">â˜…</span>
+          <span class="mobile-favourite-ribbon" aria-hidden="true">&#9733;</span>
           <strong>Add to Favourite</strong>
         </button>
         <button type="button" class="mobile-request-done" data-action="mobile-request-done">Done</button>
@@ -581,7 +581,7 @@
       ? '<div class="mobile-form-field self-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="self-mobile-number"><span>' + escapeHtml(formattedMobile) + '</span></div><div class="self-recipient-card"><strong>' + customer + '</strong><span class="mpesa-choice"><i class="mpesa-mark">S</i><select aria-label="Mobile money provider" name="provider"><option>M-Pesa</option><option>Airtel Money</option><option>T-Kash</option></select></span></div><input type="hidden" id="sendRecipient" name="recipient" value="' + escapeHtml(formattedMobile) + '" required></div>'
       : '<div class="mobile-form-field other-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="other-mobile-input"><span class="country-code">+254</span><input id="sendRecipient" name="recipient" type="tel" inputmode="tel" placeholder="Enter Mobile Number" maxlength="16" required><button type="button" class="mobile-contact-search" aria-label="Search contacts" data-mobile-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div></div>';
     const source = '<div class="mobile-source-block"><label>Source of Funds</label><button type="button" class="mobile-source-row" data-source-menu><span><strong>134****884</strong><small>Available Balance: KES *****</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>';
-    const favourites = self ? "" : '<div class="mobile-favourites"><label>Favourites</label><div class="mobile-favourites-empty"><svg class="favourite-bookmark" viewBox="0 0 48 54" aria-hidden="true"><path d="M10 4h27v43L23.5 38 10 47Z"></path><path d="M7 8 34 3l8 6v37l-8 4V13L7 18Z"></path><path d="m23 13 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.7 2.5.9-5.3-3.9-3.7 5.4-.8Z"></path></svg><div><span>No favourites found</span><button type="button" data-add-favourite><b>ï¼‹</b> Add Favourite</button></div></div></div>';
+    const favourites = self ? "" : '<div class="mobile-favourites"><label>Favourites</label><div class="mobile-favourites-empty"><svg class="favourite-bookmark" viewBox="0 0 48 54" aria-hidden="true"><path d="M10 4h27v43L23.5 38 10 47Z"></path><path d="M7 8 34 3l8 6v37l-8 4V13L7 18Z"></path><path d="m23 13 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.7 2.5.9-5.3-3.9-3.7 5.4-.8Z"></path></svg><div><span>No favourites found</span><button type="button" data-add-favourite><b>+</b> Add Favourite</button></div></div></div>';
     const markup = '<div class="mobile-send-page"><div class="mobile-send-tabs" role="tablist" aria-label="Send to Mobile type"><button type="button" role="tab" aria-selected="' + self + '" class="' + (self ? "active" : "") + '" data-mobile-mode="self">Send to Self</button><button type="button" role="tab" aria-selected="' + (!self) + '" class="' + (!self ? "active" : "") + '" data-mobile-mode="other">Send to Other</button></div><form id="mobileSendForm" data-action="send" data-mode="' + (self ? "self" : "other") + '" novalidate>' + source + favourites + phoneField + '<div class="mobile-form-field mobile-amount-field"><label for="sendAmount">Amount</label><div class="mobile-input-with-prefix"><span>KES</span><input id="sendAmount" name="amount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Enter Amount" required></div></div><div class="mobile-form-field mobile-reason-field"><label for="sendReason">Reason for Payment (optional)</label><input id="sendReason" name="description" type="text" placeholder="Reason for Payment"></div><button type="submit" id="mobileMakePayment" class="mobile-make-payment" disabled>Make Payment</button></form></div>';
     pageTemplate("Send to Mobile", markup);
     if (values && !self) {
