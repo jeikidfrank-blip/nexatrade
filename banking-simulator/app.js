@@ -66,6 +66,7 @@
   let sharedTransactions = [];
   let sharedLedgerLoaded = false;
   let sharedLedgerError = null;
+  let sharedLedgerWriteInProgress = false;
   let bankingSupabaseClient = null;
 
   const bankingSupabaseConfig = window.NEXATRADE_SUPABASE_CONFIG || {};
@@ -152,7 +153,7 @@
         detail: String(tx.details || tx.reference || "Demo transaction"),
         amount: Number(tx.amount) || 0,
         date: tx.created_at || today(),
-        status: String(tx.status || tx.transaction_status || tx.payment_status || "Successful")
+        status: tx.transaction_type === "Send to Mobile" ? "In Processing" : String(tx.status || tx.transaction_status || tx.payment_status || "Successful")
       }));
 
       sharedLedgerLoaded = true;
@@ -793,6 +794,54 @@
     return amount;
   }
 
+  function createSharedDemoReference(prefix) {
+    return prefix + Date.now().toString(36).toUpperCase() +
+      Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
+
+  async function recordSharedDemoTransaction(type, detail, amount, reference) {
+    if (!bankingSupabaseClient) {
+      throw new Error("The shared demo account is unavailable. Please try again later.");
+    }
+    if (sharedLedgerWriteInProgress) {
+      throw new Error("A transaction is already being processed. Please wait.");
+    }
+
+    sharedLedgerWriteInProgress = true;
+    try {
+      const { data, error } = await bankingSupabaseClient.rpc(
+        "banking_simulator_record_demo_transaction",
+        {
+          p_amount: amount,
+          p_transaction_type: type,
+          p_details: detail,
+          p_reference: reference
+        }
+      );
+
+      if (error) throw error;
+
+      const result = Array.isArray(data) ? data[0] : data;
+      if (
+        !result ||
+        result.success !== true ||
+        !Number.isFinite(Number(result.balance))
+      ) {
+        throw new Error("The shared demo account returned an invalid transaction response.");
+      }
+
+      sharedBalance = Number(result.balance);
+      sharedLedgerLoaded = true;
+      sharedLedgerError = null;
+
+      await refreshSharedLedger();
+
+      return result;
+    } finally {
+      sharedLedgerWriteInProgress = false;
+    }
+  }
+
   function debit(type, detail, amount) {
     if (amount > state.balance) throw new Error("Insufficient demo account balance.");
     state.balance -= amount;
@@ -804,7 +853,7 @@
     addTransaction(type, detail, amount);
   }
 
-  function handleForm(form) {
+  async function handleForm(form) {
     const data = new FormData(form);
     const action = form.dataset.action;
     try {
@@ -947,7 +996,7 @@
     document.body.classList.remove("send-mobile-open");
   }
 
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     const mobileModeButton = event.target.closest("[data-mobile-mode]");
     if (mobileModeButton) { renderSendMobile(mobileModeButton.dataset.mobileMode); return; }
     if (event.target.closest("[data-add-favourite]")) { toast("No saved favourites yet."); return; }
