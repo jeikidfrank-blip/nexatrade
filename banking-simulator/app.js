@@ -278,6 +278,11 @@
     button.disabled = !(validPhone && validAmount);
   }
 
+  function closeMobileConfirmOverlay() {
+    document.getElementById("mobileConfirmOverlay")?.remove();
+    document.body.classList.remove("mobile-confirm-overlay-open");
+  }
+
   function renderMobileConfirmSummary(transfer) {
     const rows = [
       ["Account", "134****884"],
@@ -287,18 +292,130 @@
       ["Transaction Fee", money(0)],
       ["Tax Amount", money(0)]
     ];
+
     const summaryRows = rows.map(([label, value]) =>
       `<div class="mobile-confirm-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`
     ).join("");
 
-    pageTemplate("Confirm Summary", `
-      <div class="mobile-confirm-page">
+    if (!document.getElementById("mobile-confirm-overlay-styles")) {
+      const style = document.createElement("style");
+      style.id = "mobile-confirm-overlay-styles";
+      style.textContent = `
+        body.mobile-confirm-overlay-open { overflow: hidden; }
+        #mobileConfirmOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 99999;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding-top: 24px;
+          background: rgba(12, 20, 35, .48);
+          -webkit-backdrop-filter: blur(7px);
+          backdrop-filter: blur(7px);
+          animation: mobileConfirmFadeIn .22s ease-out;
+        }
+        #mobileConfirmOverlay .mobile-confirm-sheet {
+          width: min(100%, 560px);
+          max-height: 78vh;
+          overflow-y: auto;
+          padding: 12px 22px 28px;
+          background: #fff;
+          color: #172033;
+          border-radius: 24px 24px 0 0;
+          box-shadow: 0 -8px 35px rgba(0,0,0,.18);
+          animation: mobileConfirmRise .28s ease-out;
+        }
+        #mobileConfirmOverlay .mobile-confirm-handle {
+          width: 42px;
+          height: 5px;
+          margin: 0 auto 20px;
+          border-radius: 10px;
+          background: #d4d9e2;
+        }
+        #mobileConfirmOverlay .mobile-confirm-heading {
+          margin: 0 0 20px;
+          font-size: 21px;
+          font-weight: 700;
+          text-align: center;
+        }
+        #mobileConfirmOverlay .mobile-confirm-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 16px;
+          padding: 14px 0;
+          border-bottom: 1px solid #edf0f4;
+          font-size: 14px;
+        }
+        #mobileConfirmOverlay .mobile-confirm-row span { color: #697386; }
+        #mobileConfirmOverlay .mobile-confirm-row strong {
+          text-align: right;
+          color: #172033;
+          overflow-wrap: anywhere;
+        }
+        #mobileConfirmOverlay .mobile-confirm-note {
+          margin: 18px 0;
+          color: #748094;
+          font-size: 12px;
+          line-height: 1.5;
+          text-align: center;
+        }
+        #mobileConfirmOverlay .mobile-confirm-continue,
+        #mobileConfirmOverlay .mobile-confirm-cancel {
+          display: block;
+          width: 100%;
+          min-height: 48px;
+          border: 0;
+          border-radius: 12px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        #mobileConfirmOverlay .mobile-confirm-continue {
+          color: #fff;
+          background: #1769e0;
+        }
+        #mobileConfirmOverlay .mobile-confirm-cancel {
+          margin-top: 10px;
+          color: #344054;
+          background: #f0f2f5;
+        }
+        @keyframes mobileConfirmFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes mobileConfirmRise {
+          from { transform: translateY(35px); }
+          to { transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #mobileConfirmOverlay,
+          #mobileConfirmOverlay .mobile-confirm-sheet {
+            animation: none;
+          }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    closeMobileConfirmOverlay();
+
+    const overlay = document.createElement("div");
+    overlay.id = "mobileConfirmOverlay";
+    overlay.innerHTML = `
+      <section class="mobile-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileConfirmHeading">
+        <div class="mobile-confirm-handle"></div>
+        <h2 class="mobile-confirm-heading" id="mobileConfirmHeading">Confirm Summary</h2>
         <div class="mobile-confirm-rows">${summaryRows}</div>
         <p class="mobile-confirm-note">Demo transaction only. No real Safaricom payment will be made.</p>
         <button type="button" class="mobile-confirm-continue" data-action="mobile-confirm-continue">Continue</button>
         <button type="button" class="mobile-confirm-cancel" data-action="mobile-confirm-cancel">Cancel</button>
-      </div>
-    `);
+      </section>
+    `;
+
+    document.body.appendChild(overlay);
+    document.body.classList.add("mobile-confirm-overlay-open");
   }
 
   function renderMobileRequestLoading() {
@@ -801,6 +918,7 @@
     switch (action.dataset.action) {
       case "mobile-confirm-continue":
         if (!pendingMobileTransfer) { toast("Enter the recipient and amount first."); break; }
+        closeMobileConfirmOverlay();
         try {
           const transfer = { ...pendingMobileTransfer };
           const requestedAt = new Date().toISOString();
@@ -831,6 +949,7 @@
         break;
       case "mobile-confirm-cancel":
         {
+          closeMobileConfirmOverlay();
           const transfer = pendingMobileTransfer;
           pendingMobileTransfer = null;
           renderSendMobile("other", transfer ? {
