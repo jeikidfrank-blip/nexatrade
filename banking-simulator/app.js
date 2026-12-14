@@ -107,15 +107,10 @@
   }
 
   function setScreen(id) {
-    const confirmOverlay = id === "page" && currentPage === "confirm-summary";
     ["welcome", "pin", "bank", "page"].forEach(name => {
       const el = document.getElementById(name);
-      if (!el) return;
-      const keepBankBehindSummary = name === "bank" && confirmOverlay;
-      el.classList.toggle("hidden", name !== id && !keepBankBehindSummary);
+      if (el) el.classList.toggle("hidden", name !== id);
     });
-    document.body.classList.toggle("confirm-summary-open", confirmOverlay);
-    $("#page")?.classList.toggle("is-mobile-confirm-overlay", confirmOverlay);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -240,6 +235,7 @@
 
   function pageTemplate(title, html) {
     currentPage = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    $("#page")?.classList.remove("is-mobile-request-sent", "is-mobile-request-loading");
     $("#page")?.classList.toggle("is-transactions-page", currentPage === "all-transactions");
     $("#pageTitle").textContent = title;
     $("#pageContent").innerHTML = html;
@@ -303,6 +299,65 @@
         <button type="button" class="mobile-confirm-cancel" data-action="mobile-confirm-cancel">Cancel</button>
       </div>
     `);
+  }
+
+  function renderMobileRequestLoading() {
+    pageTemplate("Processing", `
+      <div class="mobile-request-loading" role="status" aria-live="polite">
+        <div class="mobile-loading-mark">
+          <span class="mobile-loading-ring"></span>
+          <span class="mobile-loading-center">KCB</span>
+        </div>
+      </div>
+    `);
+    $("#page")?.classList.add("is-mobile-request-loading");
+  }
+
+  function renderMobileRequestSent(transfer, reference, requestedAt) {
+    const dateText = new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    }).format(new Date(requestedAt));
+
+    const rows = [
+      ["Transaction Status", '<span class="mobile-request-status">In Processing</span>'],
+      ["Transaction Time", escapeHtml(dateText)],
+      ["Service Type", "Send to SAFARICOM"],
+      ["MBP Reference No.", escapeHtml(reference)],
+      ["Provider", "Safaricom"],
+      ["Mobile Number", escapeHtml(transfer.mobile)],
+      ["Recipient Name", ""],
+      ["Principal", escapeHtml(money(transfer.amount))],
+      ["Transaction Fee", escapeHtml(money(0))],
+      ["Tax Amount", escapeHtml(money(0))]
+    ];
+
+    const details = rows.map(([label, value]) =>
+      `<div class="mobile-request-row"><span>${label}</span><strong>${value}</strong></div>`
+    ).join("");
+
+    pageTemplate("Request Sent", `
+      <div class="mobile-request-sent">
+        <div class="mobile-request-logo" aria-hidden="true">
+          <svg viewBox="0 0 120 120" role="img">
+            <path class="request-logo-disc" d="M60 3 C68 3 73 9 80 11 C88 13 97 11 103 18 C109 24 107 33 111 40 C115 47 120 52 117 61 C115 69 108 74 107 82 C106 90 108 98 101 104 C95 110 86 108 78 112 C71 116 66 121 57 117 C49 115 44 108 36 107 C28 106 20 108 14 101 C8 95 10 86 6 78 C2 71 -3 65 1 56 C4 48 11 43 12 35 C13 27 11 20 18 14 C24 8 33 10 41 6 C48 2 52 -2 60 3 Z"/>
+            <path class="request-logo-plane" d="M28 48 L91 27 L66 91 L54 64 L28 48 Z"/>
+            <path class="request-logo-fold" d="M54 64 L91 27 L47 70 Z"/>
+            <path class="request-logo-swoosh" d="M20 82 C13 83 10 91 17 95 C22 98 30 94 35 89"/>
+          </svg>
+        </div>
+        <h2>Request Sent</h2>
+        <p class="mobile-request-message">Your Send Money to Safaricom request has been submitted and is now being processed. Await confirmation message shortly.</p>
+        <div class="mobile-request-details">${details}</div>
+        <button type="button" class="mobile-request-favourite" data-action="mobile-request-favourite">
+          <span class="mobile-favourite-ribbon" aria-hidden="true">★</span>
+          <strong>Add to Favourite</strong>
+        </button>
+        <button type="button" class="mobile-request-done" data-action="mobile-request-done">Done</button>
+      </div>
+    `);
+    $("#page")?.classList.add("is-mobile-request-sent");
   }
 
   function renderSendMobile(mode = "self", values = null) {
@@ -747,18 +802,32 @@
       case "mobile-confirm-continue":
         if (!pendingMobileTransfer) { toast("Enter the recipient and amount first."); break; }
         try {
-          const transfer = pendingMobileTransfer;
+          const transfer = { ...pendingMobileTransfer };
+          const requestedAt = new Date().toISOString();
+          const reference = "MBN" + Date.now().toString(36).toUpperCase();
           debit(
             "Send to Mobile",
             `Safaricom • ${transfer.mobile}${transfer.description ? " • " + transfer.description : ""}`,
             transfer.amount
           );
-          pendingMobileTransfer = null;
-          toast(`Demo payment completed: ${money(transfer.amount)}. No real transfer was made.`);
-          showPage("transactions");
+          if (state.transactions[0]) {
+            state.transactions[0].status = "In Processing";
+            save();
+          }
+          renderMobileRequestLoading();
+          window.setTimeout(() => {
+            renderMobileRequestSent(transfer, reference, requestedAt);
+          }, 2000);
         } catch (error) {
-          toast(error.message || "Unable to complete this demo payment.");
+          toast(error.message || "Unable to complete this demo request.");
         }
+        break;
+      case "mobile-request-done":
+        pendingMobileTransfer = null;
+        showPage("transactions");
+        break;
+      case "mobile-request-favourite":
+        toast("Favourite saved in this demo.");
         break;
       case "mobile-confirm-cancel":
         {

@@ -981,64 +981,171 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
 }
 
 
-/* Confirm Summary: blurred previous screen with a raised bottom-sheet panel.
-   Presentation only; summary content and actions are unchanged. */
-body.confirm-summary-open { overflow: hidden; }
-.page-screen.is-mobile-confirm-overlay {
-  position: fixed; inset: 0; left: 50%; transform: translateX(-50%);
-  z-index: 50; width: min(100%, 520px);
-  height: 100vh; height: 100dvh; min-height: 100vh; min-height: 100dvh;
-  padding: 0; margin: 0; display: flex; flex-direction: column;
-  justify-content: flex-end; overflow: hidden; background: transparent;
+/* Safaricom Send Money: processing and request-sent screens */
+#page.is-mobile-request-loading .page-header,
+#page.is-mobile-request-sent .page-header {
+  display: none;
 }
-.page-screen.is-mobile-confirm-overlay::before {
-  content: ""; position: fixed; inset: 0; z-index: 0;
-  background: rgba(15, 22, 29, .38);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  pointer-events: none;
+#page.is-mobile-request-loading .page-content,
+#page.is-mobile-request-sent .page-content {
+  min-height: calc(100vh - 27px);
+  padding: 0 18px 28px;
+  background: #fff;
 }
-.page-screen.is-mobile-confirm-overlay .page-header,
-.page-screen.is-mobile-confirm-overlay .page-content {
-  position: relative; z-index: 1; flex: 0 0 auto; width: 100%; background: #fff;
+#page.is-mobile-request-loading .page-content {
+  display: grid;
+  place-items: center;
 }
-.page-screen.is-mobile-confirm-overlay .page-header {
-  order: 0; height: 78px; min-height: 78px; padding: 17px 22px 8px;
-  margin-top: auto; border-radius: 29px 29px 0 0;
-  box-shadow: none; border: 0;
+.mobile-request-loading {
+  min-height: calc(100vh - 150px);
+  display: grid;
+  place-items: center;
 }
-.page-screen.is-mobile-confirm-overlay .page-header::before {
-  content: ""; position: absolute; width: 58px; height: 5px;
-  border-radius: 8px; background: #d9dcdf; top: 10px;
-  left: 50%; transform: translateX(-50%);
+.mobile-loading-mark {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
 }
-.page-screen.is-mobile-confirm-overlay .page-header h2 {
-  flex: 1; margin: 0; text-align: center; font-size: 21px;
-  font-weight: 800; color: #171d25;
+.mobile-loading-center {
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #78bd18;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: -.3px;
+  box-shadow: 0 2px 5px #00000012;
 }
-.page-screen.is-mobile-confirm-overlay .page-content {
-  order: 1; max-height: calc(76dvh - 78px); min-height: 0;
-  overflow-y: auto; overscroll-behavior: contain;
-  padding: 0 22px max(22px, env(safe-area-inset-bottom));
-  border-radius: 0;
+.mobile-loading-ring {
+  position: absolute;
+  inset: 0;
+  border: 4px solid transparent;
+  border-top-color: #78bd18;
+  border-right-color: #78bd18;
+  border-radius: 50%;
+  animation: mobileRequestSpin .8s linear infinite;
 }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-page { padding: 0 0 8px; }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-rows { padding: 0; }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-row {
-  min-height: clamp(54px, 7.1vh, 76px); padding: 10px 0; font-size: 14px;
+@keyframes mobileRequestSpin {
+  to { transform: rotate(360deg); }
 }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-note { margin: 3px 0 10px; }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-continue,
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-cancel {
-  width: 100%; min-height: 52px; margin-top: 10px;
+.mobile-request-sent {
+  width: 100%;
+  max-width: 470px;
+  min-height: calc(100vh - 120px);
+  margin: 0 auto;
+  padding: 34px 0 18px;
+  background: #fff;
+  color: #34383c;
 }
-.page-screen.is-mobile-confirm-overlay .mobile-confirm-cancel { margin-top: 9px; }
-@media (max-height: 700px) {
-  .page-screen.is-mobile-confirm-overlay .page-content {
-    max-height: calc(82dvh - 70px);
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
-  }
-  .page-screen.is-mobile-confirm-overlay .page-header { height: 70px; min-height: 70px; }
-  .page-screen.is-mobile-confirm-overlay .mobile-confirm-row { min-height: 49px; }
-  .page-screen.is-mobile-confirm-overlay .mobile-confirm-continue,
-  .page-screen.is-mobile-confirm-overlay .mobile-confirm-cancel { min-height: 46px; }
+.mobile-request-logo {
+  width: 118px;
+  height: 118px;
+  margin: 0 auto 29px;
+}
+.mobile-request-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.request-logo-disc { fill: #078fc1; }
+.request-logo-plane { fill: #fff; }
+.request-logo-fold { fill: #dcecf1; }
+.request-logo-swoosh {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.mobile-request-sent h2 {
+  margin: 0 0 13px;
+  text-align: center;
+  color: #24272a;
+  font-size: 23px;
+  font-weight: 800;
+}
+.mobile-request-message {
+  max-width: 390px;
+  margin: 0 auto 44px;
+  color: #73787d;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.mobile-request-details {
+  padding: 0 3px;
+}
+.mobile-request-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 47px;
+  color: #777d82;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.mobile-request-row strong {
+  color: #3d4246;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.mobile-request-status {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid #b9dfe9;
+  border-radius: 18px;
+  background: #f2fbfd;
+  color: #43a5c5;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mobile-request-favourite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 64px;
+  margin: 24px 0 12px;
+  border: 0;
+  background: #fff;
+  color: #333a40;
+  font-size: 12px;
+}
+.mobile-favourite-ribbon {
+  width: 23px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4px;
+  background: #0878bd;
+  color: #ffd44d;
+  font-size: 13px;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}
+.mobile-request-done {
+  display: block;
+  width: 100%;
+  min-height: 57px;
+  border: 0;
+  border-radius: 7px;
+  background: #0878bd;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+}
+@media (max-width: 380px) {
+  .mobile-request-sent { padding-top: 24px; }
+  .mobile-request-logo { width: 105px; height: 105px; margin-bottom: 22px; }
+  .mobile-request-message { margin-bottom: 30px; font-size: 14px; }
+  .mobile-request-row { min-height: 42px; font-size: 12px; }
+  .mobile-request-row strong { font-size: 12px; }
 }
