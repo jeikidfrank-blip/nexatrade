@@ -118,3 +118,8 @@ html, body { min-height:100%; }
 .welcome-slide:nth-child(3) { background-position-y: 50.8599%; }
 .welcome-slide:nth-child(4) { background-position-y: 75.4299%; }
 .welcome-slide:nth-child(5) { background-position-y: 100%; }
+
+/* Extend carousel beneath the rounded top corners of the welcome panel */
+.welcome-carousel {
+  margin-bottom: -30px;
+}
