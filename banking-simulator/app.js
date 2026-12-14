@@ -888,7 +888,12 @@
         showPage("transactions");
       } else if (action === "deposit") {
         const amount = validateAmount(form);
-        credit("M-PESA deposit", `From ${data.get("phone")}`, amount);
+        await recordSharedDemoTransaction(
+          "M-PESA deposit",
+          `From ${data.get("phone")}`,
+          amount,
+          createSharedDemoReference("MPD")
+        );
         toast("Demo deposit completed. No M-PESA transaction occurred.");
         showPage("transactions");
       } else if (action === "withdraw") {
@@ -898,7 +903,12 @@
         showPage("transactions");
       } else if (action === "cash-deposit") {
         const amount = validateAmount(form);
-        credit("Cash deposit", "Simulated cash deposit", amount);
+        await recordSharedDemoTransaction(
+          "Cash deposit",
+          "Simulated cash deposit",
+          amount,
+          createSharedDemoReference("CSD")
+        );
         toast("Demo funds added.");
         showPage("transactions");
       } else if (action === "airtime") {
@@ -1065,15 +1075,12 @@
           const transfer = { ...pendingMobileTransfer };
           const requestedAt = new Date().toISOString();
           const reference = "MBN" + Date.now().toString(36).toUpperCase();
-          debit(
+          await recordSharedDemoTransaction(
             "Send to Mobile",
             `Safaricom • ${transfer.mobile}${transfer.description ? " • " + transfer.description : ""}`,
-            transfer.amount
+            transfer.amount,
+            reference
           );
-          if (state.transactions[0]) {
-            state.transactions[0].status = "In Processing";
-            save();
-          }
           renderMobileRequestLoading();
           window.setTimeout(() => {
             renderMobileRequestSent(transfer, reference, requestedAt);
