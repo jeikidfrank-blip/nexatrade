@@ -109,3 +109,12 @@ html, body { min-height:100%; }
 @media (prefers-reduced-motion:reduce) {
   .welcome-slide { transition:none; }
 }
+/* Login carousel: crop 7% from the top of each sprite image */
+.welcome-slide {
+  background-size: 100% 537.6344%;
+}
+.welcome-slide:nth-child(1) { background-position-y: 1.7199%; }
+.welcome-slide:nth-child(2) { background-position-y: 26.2899%; }
+.welcome-slide:nth-child(3) { background-position-y: 50.8599%; }
+.welcome-slide:nth-child(4) { background-position-y: 75.4299%; }
+.welcome-slide:nth-child(5) { background-position-y: 100%; }
