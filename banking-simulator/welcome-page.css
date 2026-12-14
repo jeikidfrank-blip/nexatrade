@@ -60,12 +60,12 @@ html, body { min-height:100%; }
   margin:0;
   text-align:center;
   color:#171717;
-  font-size:22px;
+  font-size:18px;
   line-height:1.2;
-  font-weight:800;
+  font-weight:700;
 }
 .welcome-back-arrow {
-  font-size:31px;
+  font-size:25px;
   line-height:1;
   color:#171717;
   text-align:left;
@@ -76,7 +76,7 @@ html, body { min-height:100%; }
   margin:19px 0 23px;
   color:#858585;
   text-align:center;
-  font-size:14px;
+  font-size:12px;
   line-height:1.55;
   font-weight:450;
 }
@@ -85,8 +85,8 @@ html, body { min-height:100%; }
   width:100%;
   min-height:58px;
   border-radius:9px;
-  font-size:15px;
-  font-weight:800;
+  font-size:12px;
+  font-weight:700;
 }
 .welcome-login-button {
   border:0;
@@ -103,7 +103,7 @@ html, body { min-height:100%; }
 .welcome-sheet #mobile, .welcome-sheet #continueBtn { display:none !important; }
 @media (max-height:700px) {
   .welcome-sheet { flex-basis:44%; min-height:286px; padding-top:17px; }
-  .welcome-description { margin:13px 0 17px; font-size:13px; }
+  .welcome-description { margin:13px 0 17px; font-size:12px; }
   .welcome-login-button, .welcome-help-button { min-height:52px; }
 }
 @media (prefers-reduced-motion:reduce) {
