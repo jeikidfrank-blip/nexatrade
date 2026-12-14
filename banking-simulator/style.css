@@ -1149,3 +1149,33 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   .mobile-request-row { min-height: 42px; font-size: 12px; }
   .mobile-request-row strong { font-size: 12px; }
 }
+
+/* PIN SCREEN - CLEANER KEYPAD AND REFINED SPACING */
+.pin-screen .keypad {
+  row-gap: 8px;
+  column-gap: 7px;
+}
+
+.pin-screen .keypad button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: 19px;
+  height: 58px;
+  font-weight: 500;
+}
+
+.pin-screen .back {
+  font-weight: 800;
+}
+
+.pin-screen h2 {
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.pin-screen > p.muted.tiny {
+  margin-top: 48px;
+  text-align: center;
+}
