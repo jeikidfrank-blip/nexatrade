@@ -59,6 +59,7 @@
   let transactionSearch = "";
   let transactionFilter = "all";
   let transactionFilterOpen = false;
+  let pendingMobileTransfer = null;
 
   // Shared demo ledger: read-only from the Banking Simulator.
   let sharedBalance = null;
@@ -106,10 +107,15 @@
   }
 
   function setScreen(id) {
+    const confirmOverlay = id === "page" && currentPage === "confirm-summary";
     ["welcome", "pin", "bank", "page"].forEach(name => {
       const el = document.getElementById(name);
-      if (el) el.classList.toggle("hidden", name !== id);
+      if (!el) return;
+      const keepBankBehindSummary = name === "bank" && confirmOverlay;
+      el.classList.toggle("hidden", name !== id && !keepBankBehindSummary);
     });
+    document.body.classList.toggle("confirm-summary-open", confirmOverlay);
+    $("#page")?.classList.toggle("is-mobile-confirm-overlay", confirmOverlay);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -257,18 +263,49 @@
     </div>`);
   }
 
+  function normalizeKenyanMobile(value) {
+    const digits = String(value || "").replace(/\D/g, "");
+    if (/^0[17]\d{8}$/.test(digits)) return "254" + digits.slice(1);
+    if (/^[17]\d{8}$/.test(digits)) return "254" + digits;
+    if (/^254[17]\d{8}$/.test(digits)) return digits;
+    return "";
+  }
+
   function updateMobilePaymentButton() {
     const form = $("#mobileSendForm");
     const button = $("#mobileMakePayment");
     if (!form || !button) return;
     const phone = form.querySelector('[name="recipient"]');
     const amount = form.querySelector('[name="amount"]');
-    const validPhone = phone && /^[+\\d\\s()-]{9,16}$/.test(phone.value.trim());
-    const validAmount = amount && Number(amount.value) > 0;
+    const validPhone = phone && Boolean(normalizeKenyanMobile(phone.value));
+    const validAmount = amount && Number.isFinite(Number(amount.value)) && Number(amount.value) > 0;
     button.disabled = !(validPhone && validAmount);
   }
 
-  function renderSendMobile(mode = "self") {
+  function renderMobileConfirmSummary(transfer) {
+    const rows = [
+      ["Account", "134****884"],
+      ["Mobile Number", transfer.mobile],
+      ["Provider", "Safaricom"],
+      ["Amount", money(transfer.amount)],
+      ["Transaction Fee", money(0)],
+      ["Tax Amount", money(0)]
+    ];
+    const summaryRows = rows.map(([label, value]) =>
+      `<div class="mobile-confirm-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`
+    ).join("");
+
+    pageTemplate("Confirm Summary", `
+      <div class="mobile-confirm-page">
+        <div class="mobile-confirm-rows">${summaryRows}</div>
+        <p class="mobile-confirm-note">Demo transaction only. No real Safaricom payment will be made.</p>
+        <button type="button" class="mobile-confirm-continue" data-action="mobile-confirm-continue">Continue</button>
+        <button type="button" class="mobile-confirm-cancel" data-action="mobile-confirm-cancel">Cancel</button>
+      </div>
+    `);
+  }
+
+  function renderSendMobile(mode = "self", values = null) {
     const self = mode === "self";
     // Match the reference Send to Self screen without changing account login details.
     const formattedMobile = "+254 116143971";
@@ -278,8 +315,16 @@
       : '<div class="mobile-form-field other-mobile-field"><label for="sendRecipient">Enter Mobile Number</label><div class="other-mobile-input"><span class="country-code">+254</span><input id="sendRecipient" name="recipient" type="tel" inputmode="tel" placeholder="Enter Mobile Number" maxlength="16" required><button type="button" class="mobile-contact-search" aria-label="Search contacts" data-mobile-search><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div></div>';
     const source = '<div class="mobile-source-block"><label>Source of Funds</label><button type="button" class="mobile-source-row" data-source-menu><span><strong>134****884</strong><small>Available Balance: KES *****</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></div>';
     const favourites = self ? "" : '<div class="mobile-favourites"><label>Favourites</label><div class="mobile-favourites-empty"><svg class="favourite-bookmark" viewBox="0 0 48 54" aria-hidden="true"><path d="M10 4h27v43L23.5 38 10 47Z"></path><path d="M7 8 34 3l8 6v37l-8 4V13L7 18Z"></path><path d="m23 13 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.7 2.5.9-5.3-3.9-3.7 5.4-.8Z"></path></svg><div><span>No favourites found</span><button type="button" data-add-favourite><b>＋</b> Add Favourite</button></div></div></div>';
-    const markup = '<div class="mobile-send-page"><div class="mobile-send-tabs" role="tablist" aria-label="Send to Mobile type"><button type="button" role="tab" aria-selected="' + self + '" class="' + (self ? "active" : "") + '" data-mobile-mode="self">Send to Self</button><button type="button" role="tab" aria-selected="' + (!self) + '" class="' + (!self ? "active" : "") + '" data-mobile-mode="other">Send to Other</button></div><form id="mobileSendForm" data-action="send" novalidate>' + source + favourites + phoneField + '<div class="mobile-form-field mobile-amount-field"><label for="sendAmount">Amount</label><div class="mobile-input-with-prefix"><span>KES</span><input id="sendAmount" name="amount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Enter Amount" required></div></div><div class="mobile-form-field mobile-reason-field"><label for="sendReason">Reason for Payment (optional)</label><input id="sendReason" name="description" type="text" placeholder="Reason for Payment"></div><button type="submit" id="mobileMakePayment" class="mobile-make-payment" disabled>Make Payment</button></form></div>';
+    const markup = '<div class="mobile-send-page"><div class="mobile-send-tabs" role="tablist" aria-label="Send to Mobile type"><button type="button" role="tab" aria-selected="' + self + '" class="' + (self ? "active" : "") + '" data-mobile-mode="self">Send to Self</button><button type="button" role="tab" aria-selected="' + (!self) + '" class="' + (!self ? "active" : "") + '" data-mobile-mode="other">Send to Other</button></div><form id="mobileSendForm" data-action="send" data-mode="' + (self ? "self" : "other") + '" novalidate>' + source + favourites + phoneField + '<div class="mobile-form-field mobile-amount-field"><label for="sendAmount">Amount</label><div class="mobile-input-with-prefix"><span>KES</span><input id="sendAmount" name="amount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Enter Amount" required></div></div><div class="mobile-form-field mobile-reason-field"><label for="sendReason">Reason for Payment (optional)</label><input id="sendReason" name="description" type="text" placeholder="Reason for Payment"></div><button type="submit" id="mobileMakePayment" class="mobile-make-payment" disabled>Make Payment</button></form></div>';
     pageTemplate("Send to Mobile", markup);
+    if (values && !self) {
+      const phoneInput = $("#sendRecipient");
+      const amountInput = $("#sendAmount");
+      const reasonInput = $("#sendReason");
+      if (phoneInput) phoneInput.value = values.recipient || "";
+      if (amountInput) amountInput.value = values.amount || "";
+      if (reasonInput) reasonInput.value = values.description || "";
+    }
     updateMobilePaymentButton();
   }
   function showPage(page) {
@@ -501,8 +546,18 @@
       if (action === "send") {
         const amount = validateAmount(form);
         const recipient = String(data.get("recipient") || "").trim();
-        if (!/^[+\d\s()-]{9,16}$/.test(recipient)) throw new Error("Enter a valid mobile number.");
-        debit("Money sent", `To ${recipient}${data.get("description") ? " • " + data.get("description") : ""}`, amount);
+        const mobile = normalizeKenyanMobile(recipient);
+        if (!mobile) throw new Error("Enter a valid Kenyan mobile number.");
+        if (form.dataset.mode === "other") {
+          pendingMobileTransfer = {
+            mobile,
+            amount,
+            description: String(data.get("description") || "").trim()
+          };
+          renderMobileConfirmSummary(pendingMobileTransfer);
+          return;
+        }
+        debit("Money sent", `To ${mobile}${data.get("description") ? " • " + data.get("description") : ""}`, amount);
         toast(`Demo transfer successful: ${money(amount)}`);
         showPage("transactions");
       } else if (action === "transfer") {
@@ -689,6 +744,33 @@
     const action = event.target.closest("[data-action]");
     if (!action) return;
     switch (action.dataset.action) {
+      case "mobile-confirm-continue":
+        if (!pendingMobileTransfer) { toast("Enter the recipient and amount first."); break; }
+        try {
+          const transfer = pendingMobileTransfer;
+          debit(
+            "Send to Mobile",
+            `Safaricom • ${transfer.mobile}${transfer.description ? " • " + transfer.description : ""}`,
+            transfer.amount
+          );
+          pendingMobileTransfer = null;
+          toast(`Demo payment completed: ${money(transfer.amount)}. No real transfer was made.`);
+          showPage("transactions");
+        } catch (error) {
+          toast(error.message || "Unable to complete this demo payment.");
+        }
+        break;
+      case "mobile-confirm-cancel":
+        {
+          const transfer = pendingMobileTransfer;
+          pendingMobileTransfer = null;
+          renderSendMobile("other", transfer ? {
+            recipient: transfer.mobile.replace(/^254/, ""),
+            amount: transfer.amount,
+            description: transfer.description
+          } : null);
+        }
+        break;
       case "toggle-card": state.cardFrozen = !state.cardFrozen; save(); showPage("cards"); toast(state.cardFrozen ? "Demo card frozen." : "Demo card unfrozen."); break;
       case "withdraw-savings":
         if (state.savings <= 0) { toast("No demo savings available."); break; }
