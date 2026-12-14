@@ -430,6 +430,98 @@
     $("#page")?.classList.add("is-mobile-request-loading");
   }
 
+  function showMobileRequestNotice(transfer, reference, requestedAt) {
+    document.getElementById("mobile-request-notice")?.remove();
+
+    if (!document.getElementById("mobile-request-notice-style")) {
+      const style = document.createElement("style");
+      style.id = "mobile-request-notice-style";
+      style.textContent = `
+        #mobile-request-notice {
+          position: fixed;
+          top: 16px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 1000000;
+          width: min( calc(100% - 28px), 480px );
+          box-sizing: border-box;
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 15px 16px;
+          background: #f4f7fb;
+          color: #26364a;
+          border-left: 4px solid #1769e0;
+          border-radius: 10px;
+          box-shadow: 0 5px 22px rgba(20, 38, 65, .18);
+          font-family: inherit;
+          animation: mobileNoticeIn .2s ease-out;
+        }
+        #mobile-request-notice .mobile-notice-icon {
+          flex: 0 0 27px;
+          width: 27px;
+          height: 27px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: #1769e0;
+          color: white;
+          font-size: 17px;
+          font-weight: 700;
+        }
+        #mobile-request-notice .mobile-notice-message {
+          margin: 0;
+          font-size: 13px;
+          line-height: 1.5;
+          font-weight: 500;
+          overflow-wrap: anywhere;
+        }
+        #mobile-request-notice .mobile-notice-message strong {
+          font-weight: 700;
+          color: #172b4d;
+        }
+        @keyframes mobileNoticeIn {
+          from { opacity: 0; margin-top: -8px; }
+          to { opacity: 1; margin-top: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #mobile-request-notice { animation: none; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const dateText = new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).format(new Date(requestedAt));
+
+    const notice = document.createElement("div");
+    notice.id = "mobile-request-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+
+    const icon = document.createElement("span");
+    icon.className = "mobile-notice-icon";
+    icon.textContent = "✓";
+
+    const message = document.createElement("p");
+    message.className = "mobile-notice-message";
+    message.textContent =
+      `ABEL ODHIAMBO: Your Send to SAFARICOM request of ${money(transfer.amount)} to ${transfer.mobile} was made on ${dateText}. Reference: ${reference}. Pending.`;
+
+    notice.append(icon, message);
+    document.body.appendChild(notice);
+
+    window.setTimeout(() => {
+      notice.remove();
+    }, 2000);
+  }
   function renderMobileRequestSent(transfer, reference, requestedAt) {
     const dateText = new Intl.DateTimeFormat("en-GB", {
       day: "2-digit", month: "short", year: "numeric",
@@ -475,6 +567,7 @@
       </div>
     `);
     $("#page")?.classList.add("is-mobile-request-sent");
+    showMobileRequestNotice(transfer, reference, requestedAt);
   }
 
   function renderSendMobile(mode = "self", values = null) {
