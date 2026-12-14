@@ -123,3 +123,14 @@ html, body { min-height:100%; }
 .welcome-carousel {
   margin-bottom: -30px;
 }
+/* Redesigned carousel: display all five clear panels without the old crop */
+.welcome-slide {
+  background-size: 100% 500%;
+  background-position-x: center;
+}
+.welcome-slide:nth-child(1) { background-position-y: 0%; }
+.welcome-slide:nth-child(2) { background-position-y: 25%; }
+.welcome-slide:nth-child(3) { background-position-y: 50%; }
+.welcome-slide:nth-child(4) { background-position-y: 75%; }
+.welcome-slide:nth-child(5) { background-position-y: 100%; }
+
