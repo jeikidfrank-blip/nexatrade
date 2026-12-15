@@ -1050,9 +1050,9 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   color: #34383c;
 }
 .mobile-request-logo {
-  width: 68px;
-  height: 68px;
-  margin: 0 auto 6px;
+  width: 86px;
+  height: 86px;
+  margin: 0 auto 12px;
 }
 .mobile-request-logo svg {
   display: block;
@@ -1069,7 +1069,7 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
   stroke-linecap: round;
 }
 .mobile-request-sent h2 {
-  margin: 0 0 4px;
+  margin: 0 0 7px;
   text-align: center;
   color: #24272a;
   font-size: 19px;
@@ -1077,7 +1077,7 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
 }
 .mobile-request-message {
   max-width: 390px;
-  margin: 0 auto 8px;
+  margin: 0 auto 15px;
   color: #73787d;
   text-align: center;
   font-size: 12px;
@@ -1154,12 +1154,12 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     padding-top: 6px;
   }
   .mobile-request-logo {
-    width: 62px;
-    height: 62px;
-    margin-bottom: 5px;
+    width: 78px;
+    height: 78px;
+    margin-bottom: 10px;
   }
   .mobile-request-message {
-    margin-bottom: 6px;
+    margin-bottom: 13px;
     font-size: 11px;
   }
   .mobile-request-row {
