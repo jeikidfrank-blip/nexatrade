@@ -318,10 +318,11 @@
           animation: mobileConfirmFadeIn .22s ease-out;
         }
         #mobileConfirmOverlay .mobile-confirm-sheet {
+          box-sizing: border-box;
           width: min(100%, 560px);
-          max-height: 78vh;
-          overflow-y: auto;
-          padding: 12px 22px 28px;
+          max-height: calc(100dvh - 16px);
+          overflow-y: hidden;
+          padding: 8px 18px 12px;
           background: #fff;
           color: #172033;
           border-radius: 24px 24px 0 0;
@@ -330,14 +331,14 @@
         }
         #mobileConfirmOverlay .mobile-confirm-handle {
           width: 42px;
-          height: 5px;
-          margin: 0 auto 20px;
+          height: 4px;
+          margin: 0 auto 9px;
           border-radius: 10px;
           background: #d4d9e2;
         }
         #mobileConfirmOverlay .mobile-confirm-heading {
-          margin: 0 0 20px;
-          font-size: 21px;
+          margin: 0 0 8px;
+          font-size: 18px;
           font-weight: 700;
           text-align: center;
         }
@@ -345,10 +346,10 @@
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 16px;
-          padding: 14px 0;
+          gap: 9px;
+          padding: 7px 0;
           border-bottom: 1px solid #edf0f4;
-          font-size: 14px;
+          font-size: 12px;
         }
         #mobileConfirmOverlay .mobile-confirm-row span { color: #697386; }
         #mobileConfirmOverlay .mobile-confirm-row strong {
@@ -367,10 +368,10 @@
         #mobileConfirmOverlay .mobile-confirm-cancel {
           display: block;
           width: 100%;
-          min-height: 48px;
+          min-height: 39px;
           border: 0;
-          border-radius: 12px;
-          font-size: 15px;
+          border-radius: 9px;
+          font-size: 13px;
           font-weight: 700;
           cursor: pointer;
         }
@@ -379,11 +380,11 @@
           background: #1769e0;
         }
         #mobileConfirmOverlay .mobile-confirm-cancel {
-          margin-top: 10px;
+          margin-top: 6px;
           color: #344054;
           background: #f0f2f5;
         }
-        @keyframes mobileConfirmFadeIn {
+@keyframes mobileConfirmFadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
         }
@@ -410,7 +411,7 @@
         <div class="mobile-confirm-handle"></div>
         <h2 class="mobile-confirm-heading" id="mobileConfirmHeading">Confirm Summary</h2>
         <div class="mobile-confirm-rows">${summaryRows}</div>
-        <p class="mobile-confirm-note">Demo transaction only. No real Safaricom payment will be made.</p>
+
         <button type="button" class="mobile-confirm-continue" data-action="mobile-confirm-continue">Continue</button>
         <button type="button" class="mobile-confirm-cancel" data-action="mobile-confirm-cancel">Cancel</button>
       </section>
