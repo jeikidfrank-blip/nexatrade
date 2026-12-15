@@ -446,12 +446,12 @@
           left: 50%;
           transform: translateX(-50%);
           z-index: 1000000;
-          width: min( calc(100% - 28px), 480px );
+          width: min(calc(100% - 28px), 420px);
           box-sizing: border-box;
           display: flex;
           align-items: flex-start;
-          gap: 12px;
-          padding: 15px 16px;
+          gap: 9px;
+          padding: 10px 12px;
           background: #f4f7fb;
           color: #26364a;
           border-left: 4px solid #1769e0;
@@ -461,21 +461,21 @@
           animation: mobileNoticeIn .2s ease-out;
         }
         #mobile-request-notice .mobile-notice-icon {
-          flex: 0 0 27px;
-          width: 27px;
-          height: 27px;
+          flex: 0 0 23px;
+          width: 23px;
+          height: 23px;
           display: grid;
           place-items: center;
           border-radius: 50%;
           background: #1769e0;
           color: white;
-          font-size: 17px;
+          font-size: 14px;
           font-weight: 700;
         }
         #mobile-request-notice .mobile-notice-message {
           margin: 0;
-          font-size: 13px;
-          line-height: 1.5;
+          font-size: 12px;
+          line-height: 1.4;
           font-weight: 500;
           overflow-wrap: anywhere;
         }
@@ -523,7 +523,7 @@
 
     window.setTimeout(() => {
       notice.remove();
-    }, 2000);
+    }, 6000);
   }
   function renderMobileRequestSent(transfer, reference, requestedAt) {
     const dateText = new Intl.DateTimeFormat("en-GB", {
