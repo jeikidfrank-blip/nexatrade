@@ -1200,3 +1200,13 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     margin-bottom: 19px;
 }
 
+
+/* Align all three promotional carousel images consistently */
+.promo-carousel__image {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
+    object-position: center center !important;
+    transform: none !important;
+}
