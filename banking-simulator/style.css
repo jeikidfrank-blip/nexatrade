@@ -1191,3 +1191,12 @@ html,body{background:#fff}body{max-width:520px}.sim-banner{font-size:8px;padding
     overflow: hidden;
 }
 
+
+/* Reduce insurance promo bubble size only */
+.insurance-promo {
+    min-height: 0 !important;
+    padding: 7px 10px !important;
+    gap: 9px !important;
+    margin-bottom: 19px;
+}
+
