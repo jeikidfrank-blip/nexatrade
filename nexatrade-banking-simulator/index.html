@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#073b63">
+  <meta name="description" content="Standalone simulated mobile banking prototype.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <title>KCB — Standalone Banking Simulator</title>
+</head>
+<body>
+  <div class="sim-banner">KCB DEMO SIMULATOR • NOT AN OFFICIAL BANKING APP</div>
+
+  <main id="app">
+    <section id="welcome" class="screen welcome-screen">
+      <div class="hero">
+        <div class="hero-art" aria-hidden="true">
+          <div class="wallet"></div><div class="phone-art"><span>••••</span><b>PAY</b></div>
+        </div>
+        <p class="eyebrow">A SIMPLE WAY TO MANAGE YOUR MONEY</p>
+        <h1>Welcome back</h1>
+        <p class="muted light">Explore a colourful standalone banking simulator.</p>
+      </div>
+      <div class="sheet">
+        <h2>Sign in</h2>
+        <p class="muted">Continue using your demo profile.</p>
+        <label for="mobile">Mobile number</label>
+        <input id="mobile" inputmode="tel" autocomplete="tel" value="0712345678" maxlength="15">
+        <button class="primary full" id="continueBtn">Continue</button>
+        <button class="outline full" id="helpBtn">Help &amp; Support</button>
+        <p class="tiny center">Demo only. No real account or funds are accessed.</p>
+      </div>
+    </section>
+
+    <section id="pin" class="screen pin-screen hidden">
+      <button class="back" id="backWelcome" aria-label="Go back">←</button>
+      <h2>Enter demo PIN</h2>
+      <p class="muted center">Enter 4 digits to open the simulator.</p>
+      <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <div class="keypad" id="keypad">
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+        <span></span><button data-key="0">0</button><button data-key="delete" aria-label="Delete">⌫</button>
+      </div>
+      <p class="muted center tiny">Demo PIN: <strong>1234</strong></p>
+      <p id="pinError" class="error center" role="status"></p>
+    </section>
+
+    <section id="bank" class="screen bank-screen hidden">
+      <header class="topbar">
+        <div class="avatar">D</div>
+        <div class="greeting"><small>Good afternoon</small><strong>DEMO CUSTOMER</strong></div>
+        <button class="icon-btn" id="qrBtn" aria-label="Scan QR">▦</button><button class="icon-btn" id="notificationsBtn" aria-label="Notifications">♧</button>
+      </header>
+
+      <div class="balance-card">
+        <div class="balance-top"><span>Demo account balance</span><button id="toggleBalance">◉</button></div>
+        <div class="balance" id="balance">KES 125,450.00</div>
+        <div class="account-no">Account •••• 5678 <span>SIMULATED</span></div>
+        <div class="quick-actions">
+          <button data-page="send"><b>➤</b><span>Send to Mobile</span></button>
+          <button data-page="transfer"><b>⇄</b><span>Send to Bank</span></button>
+          <button data-page="pay"><b>↑</b><span>Pay</span></button>
+          <button data-page="deposit"><b>↓</b><span>Deposit &amp; Withdraw</span></button>
+        </div>
+      </div>
+
+      <section class="content-section">
+        <div class="section-heading"><h3>What would you like to do today?</h3><button data-page="explore">View all</button></div>
+        <div class="service-grid">
+          <button data-page="airtime"><span>📱</span>Airtime</button>
+          <button data-page="bills"><span>🧾</span>My Bills</button>
+          <button data-page="scan"><span>▦</span>Scan QR</button>
+          <button data-page="cards"><span>💳</span>Cards</button>
+        </div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading"><h3>Financial services</h3><button data-page="explore">View all</button></div>
+        <div class="tile-grid">
+          <button data-page="savings">🪙<span>Save</span></button>
+          <button data-page="loans">💵<span>Loans</span></button>
+          <button data-page="cards">💳<span>Cards</span></button>
+          <button data-page="statements">📄<span>Statements</span></button>
+          <button data-page="invest">🌱<span>Invest</span></button>
+          <button data-page="more">•••<span>More</span></button>
+        </div>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading"><h3>Recent mobile transactions</h3><button data-page="transactions">View all</button></div>
+        <div id="recentTransactions" class="transactions"></div>
+      </section>
+
+      <nav class="bottom-nav">
+        <button class="active" data-tab="home">⌂<span>Home</span></button>
+        <button data-tab="transact">▤<span>Transact</span></button>
+        <button class="explore-tab" data-tab="explore">◎<span>Explore</span></button>
+        <button data-tab="account">♙<span>Account</span></button>
+        <button data-tab="help">◌<span>Help</span></button>
+      </nav>
+    </section>
+
+    <section id="page" class="screen page-screen hidden">
+      <header class="page-header"><button class="back" id="pageBack">←</button><h2 id="pageTitle">Transact</h2></header>
+      <div id="pageContent" class="page-content"></div>
+      <nav class="bottom-nav">
+        <button data-tab="home">⌂<span>Home</span></button>
+        <button data-tab="transact">▤<span>Transact</span></button>
+        <button class="explore-tab" data-tab="explore">◎<span>Explore</span></button>
+        <button data-tab="account">♙<span>Account</span></button>
+        <button data-tab="help">◌<span>Help</span></button>
+      </nav>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

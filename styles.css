@@ -8315,3 +8315,58 @@ select {
         font-size: 10px !important;
     }
 }
+
+/* Auto Trade full-screen positions overlay */
+body.ai-auto-trade-overlay-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(5, 10, 20, .45);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  pointer-events: auto;
+}
+
+body.ai-auto-trade-overlay-active #ai-position-view {
+  display: block !important;
+  position: fixed !important;
+  inset: 50% auto auto 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 9999 !important;
+  width: min(900px, calc(100vw - 28px)) !important;
+  max-height: min(78vh, 720px) !important;
+  overflow: auto !important;
+  margin: 0 !important;
+  padding: 18px !important;
+  border: 1px solid rgba(34, 197, 94, .45);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(13, 35, 30, .99), rgba(10, 20, 28, .99));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
+  color: #e2e8f0;
+}
+/* Auto Trade Positions overlay close button */
+.ai-position-close-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.ai-position-close-wrap button {
+  min-width: 120px;
+  padding: 10px 24px;
+  border: 1px solid rgba(34, 197, 94, .65);
+  border-radius: 9px;
+  background: rgba(34, 197, 94, .12);
+  color: #86efac;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.ai-position-close-wrap button:hover {
+  background: rgba(34, 197, 94, .24);
+  border-color: #22c55e;
+}

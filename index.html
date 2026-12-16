@@ -464,7 +464,6 @@
                   <div class="ai-panel-tabs">
                     <button class="active" data-ai-tab="scanner">Scanner</button>
                     <button data-ai-tab="signals">Signals</button>
-                    <button type="button" data-ai-tab="position">Position</button>
                     <button data-ai-tab="settings">Settings</button>
                   </div>
 
@@ -513,29 +512,7 @@
 
 
 
-                    <section class="ai-position-view" id="ai-position-view" hidden>
-                      <div class="ai-position-heading">
-                        <strong>AUTO TRADE POSITIONS</strong>
-                        <span id="ai-position-total">0 TRADES</span>
-                      </div>
-                      <div class="ai-position-table-wrap">
-                        <table class="ai-position-table">
-                          <thead>
-                            <tr>
-                              <th>No.</th>
-                              <th>Trade Type</th>
-                              <th>Result</th>
-                              <th>P&amp;L</th>
-                            </tr>
-                          </thead>
-                          <tbody id="ai-position-rows">
-                            <tr>
-                              <td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
+
                   </div>
                 </div>
               </div>
@@ -615,6 +592,34 @@
                         <button type="button" id="ai-auto-trade-start">▶ START AUTO TRADE</button>
                         <button type="button" id="ai-auto-trade-stop" disabled>■ STOP</button>
                       </div>
+
+                    <section class="ai-position-view" id="ai-position-view" hidden>
+                      <div class="ai-position-heading">
+                        <strong>AUTO TRADE POSITIONS</strong>
+                        <span id="ai-position-total">0 TRADES</span>
+                      </div>
+                      <div class="ai-position-table-wrap">
+                        <table class="ai-position-table">
+                          <thead>
+                            <tr>
+                              <th>No.</th>
+                              <th>Trade Type</th>
+                              <th>Result</th>
+                              <th>P&amp;L</th>
+                            </tr>
+                          </thead>
+                          <tbody id="ai-position-rows">
+                            <tr>
+                              <td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="ai-position-close-wrap">
+                        <button type="button" id="ai-position-close">CLOSE</button>
+                      </div>
+                    </section>
+
                     </section>              </div>            </aside>
           </div>
 

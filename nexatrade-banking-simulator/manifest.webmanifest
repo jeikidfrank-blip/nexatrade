@@ -1,0 +1,11 @@
+{
+  "id": "./index.html",
+  "name": "KCB-Inspired Banking Simulator",
+  "short_name": "Banking Demo",
+  "description": "Standalone simulated mobile banking prototype. Not an official KCB application.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#073b63"
+}

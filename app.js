@@ -67,6 +67,49 @@ const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", curr
 let aiAutoTradeSession = null;
 let aiAutoTradeAudioContext = null;
 
+let aiAutoTradeOverlayPlaceholder = null;
+let aiAutoTradeOverlayTimer = null;
+
+function showAiAutoTradePositionsOverlay() {
+  const view = $("#ai-position-view");
+  if (!view) return;
+
+  if (!aiAutoTradeOverlayPlaceholder) {
+    aiAutoTradeOverlayPlaceholder = document.createComment("ai-position-view-location");
+    view.parentNode?.insertBefore(aiAutoTradeOverlayPlaceholder, view);
+  }
+
+  if (view.parentNode !== document.body) {
+    document.body.appendChild(view);
+  }
+
+  if (aiAutoTradeOverlayTimer) {
+    clearTimeout(aiAutoTradeOverlayTimer);
+    aiAutoTradeOverlayTimer = null;
+  }
+
+  document.body.classList.add("ai-auto-trade-overlay-active");
+  view.classList.add("ai-position-overlay");
+}
+
+function hideAiAutoTradePositionsOverlay() {
+  const view = $("#ai-position-view");
+
+  document.body.classList.remove("ai-auto-trade-overlay-active");
+  view?.classList.remove("ai-position-overlay");
+
+  if (view && aiAutoTradeOverlayPlaceholder?.parentNode) {
+    aiAutoTradeOverlayPlaceholder.parentNode.insertBefore(
+      view,
+      aiAutoTradeOverlayPlaceholder
+    );
+    aiAutoTradeOverlayPlaceholder.remove();
+  }
+
+  aiAutoTradeOverlayPlaceholder = null;
+  aiAutoTradeOverlayTimer = null;
+}
+
 const timeframeDurations = {
   "15sec": 15_000,
   "30sec": 30_000,
@@ -3520,6 +3563,7 @@ async function runAiAutoTrade() {
   };
 
   setAiAutoTradeControlsLocked(true);
+  showAiAutoTradePositionsOverlay();
   renderAiAutoTradePositions();
   updateAiAutoTradeDisplay("Auto Trade is running. Analyzing the market...");
   const alertText = $("#ai-scan-alert")?.querySelector("p");
@@ -3626,6 +3670,13 @@ async function runAiAutoTrade() {
       aiAutoTradeSession.stopRequested = false;
       setAiAutoTradeControlsLocked(false);
       updateAiAutoTradeDisplay(stopReason);
+      if (aiAutoTradeOverlayTimer) {
+        clearTimeout(aiAutoTradeOverlayTimer);
+      }
+      aiAutoTradeOverlayTimer = setTimeout(
+        hideAiAutoTradePositionsOverlay,
+        6000
+      );
     }
   }
 }
@@ -4012,6 +4063,7 @@ function initialize() {
 
     if (manualPanel) manualPanel.hidden = showAuto;
     if (autoPanel) autoPanel.hidden = !showAuto;
+    if (showAuto) renderAiAutoTradePositions();
 
     autoTradeToggle?.setAttribute("aria-expanded", String(showAuto));
   }
@@ -4055,6 +4107,9 @@ function initialize() {
       if (positionView) positionView.hidden = !showPositions;
       if (showPositions) renderAiAutoTradePositions();
     });
+  });
+  $("#ai-position-close")?.addEventListener("click", () => {
+    hideAiAutoTradePositionsOverlay();
   });
   $("#dismiss-trade-result").addEventListener("click", dismissTradeResult);
   $("#continue-trading-button").addEventListener("click", dismissTradeResult);

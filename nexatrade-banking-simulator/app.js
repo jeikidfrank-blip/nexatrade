@@ -1,0 +1,499 @@
+/* KCB-inspired standalone banking simulator.
+   DEMO ONLY: no connection to KCB, M-PESA, banks, payment rails or real accounts.
+   All data is stored locally in this browser. Demo PIN: 1234.
+*/
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "kcb_demo_simulator_v1";
+  const DEMO_PIN = "1234";
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+  const money = value => new Intl.NumberFormat("en-KE", {
+    style: "currency", currency: "KES", minimumFractionDigits: 2
+  }).format(Number(value) || 0);
+  const today = () => new Date().toISOString();
+  const shortDate = value => new Intl.DateTimeFormat("en-KE", {
+    day: "2-digit", month: "short", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  }).format(new Date(value));
+
+  const seed = () => ({
+    mobile: "0712345678",
+    customerName: "DEMO CUSTOMER",
+    balance: 125450,
+    savings: 25000,
+    cardFrozen: false,
+    balanceHidden: false,
+    transactions: [
+      { id: "TXN10004", type: "Airtime purchase", detail: "Airtime • 0712345678", amount: -100, date: new Date(Date.now() - 3600000).toISOString(), status: "Successful" },
+      { id: "TXN10003", type: "Money received", detail: "From Demo Sender •••• 2041", amount: 2500, date: new Date(Date.now() - 86400000).toISOString(), status: "Successful" },
+      { id: "TXN10002", type: "Bill payment", detail: "Demo electricity payment", amount: -1500, date: new Date(Date.now() - 172800000).toISOString(), status: "Successful" },
+      { id: "TXN10001", type: "Cash deposit", detail: "Demo cash deposit", amount: 5000, date: new Date(Date.now() - 259200000).toISOString(), status: "Successful" }
+    ],
+    notifications: [
+      { title: "Welcome to the simulator", body: "This is a demo banking experience. No real money is moved.", date: today(), read: false }
+    ]
+  });
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && typeof saved.balance === "number" && Array.isArray(saved.transactions)) {
+        return { ...seed(), ...saved };
+      }
+    } catch (error) {
+      console.warn("Could not load saved demo data:", error);
+    }
+    return seed();
+  }
+
+  let state = loadState();
+  let pin = "";
+  let currentPage = "home";
+  let previousPage = "home";
+  let toastTimer;
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (error) { console.warn("Local storage unavailable:", error); }
+  }
+
+  function notify(title, body) {
+    state.notifications.unshift({ title, body, date: today(), read: false });
+    state.notifications = state.notifications.slice(0, 40);
+    save();
+  }
+
+  function toast(message) {
+    const el = $("#toast");
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function setScreen(id) {
+    ["welcome", "pin", "bank", "page"].forEach(name => {
+      const el = document.getElementById(name);
+      if (el) el.classList.toggle("hidden", name !== id);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderBalance() {
+    const balance = $("#balance");
+    if (balance) balance.textContent = state.balanceHidden ? "KES ••••••••" : money(state.balance);
+    const greeting = $(".greeting strong");
+    if (greeting) greeting.textContent = state.customerName;
+    const avatar = $(".avatar");
+    if (avatar) avatar.textContent = (state.customerName.trim()[0] || "D").toUpperCase();
+  }
+
+  function renderTransactions(target, limit = 5) {
+    const container = typeof target === "string" ? $(target) : target;
+    if (!container) return;
+    const entries = state.transactions.slice(0, limit);
+    if (!entries.length) {
+      container.innerHTML = '<div class="empty-state">No transactions yet.</div>';
+      return;
+    }
+    container.innerHTML = entries.map(tx => {
+      const incoming = tx.amount >= 0;
+      const icon = incoming ? "↓" : "↑";
+      return `<div class="tx">
+        <div class="tx-icon">${icon}</div>
+        <div class="tx-info"><strong>${escapeHtml(tx.type)}</strong><small>${escapeHtml(tx.detail)} · ${shortDate(tx.date)}</small></div>
+        <div class="tx-amount ${incoming ? "positive" : "negative"}">${incoming ? "+" : "−"}${money(Math.abs(tx.amount))}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[char]));
+  }
+
+  function addTransaction(type, detail, amount) {
+    const tx = {
+      id: "TXN" + Date.now().toString().slice(-9),
+      type, detail, amount: Number(amount), date: today(), status: "Successful"
+    };
+    state.transactions.unshift(tx);
+    state.transactions = state.transactions.slice(0, 250);
+    notify(type, `${detail}. ${amount >= 0 ? "Received" : "Paid"} ${money(Math.abs(amount))}.`);
+    save();
+    renderBalance();
+    renderTransactions("#recentTransactions", 5);
+    return tx;
+  }
+
+  function safeText(value) {
+    return escapeHtml(value).replace(/\n/g, " ");
+  }
+
+  function pageTemplate(title, html) {
+    currentPage = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    $("#pageTitle").textContent = title;
+    $("#pageContent").innerHTML = html;
+    setScreen("page");
+    $$(".bottom-nav [data-tab]").forEach(button => button.classList.toggle("active", button.dataset.tab === currentPage));
+  }
+
+  const field = (label, name, placeholder, type = "text", extra = "") =>
+    `<label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" placeholder="${placeholder}" ${extra}>`;
+
+  const amountField = () => field("Amount (KES)", "amount", "Enter amount", "number", 'min="1" step="0.01" inputmode="decimal" required');
+
+  function formPage(title, description, fields, buttonText, action) {
+    pageTemplate(title, `<div class="form-card">
+      <p class="muted">${description}</p>
+      <form id="bankingForm" data-action="${action}">
+        ${fields}
+        <button class="primary" type="submit">${buttonText}</button>
+      </form>
+      <p class="tiny muted">Demo transaction only. No real funds will be transferred.</p>
+    </div>`);
+  }
+
+  function showPage(page) {
+    previousPage = currentPage;
+    switch (page) {
+      case "send":
+        formPage("Send to Mobile", "Simulate sending money to a mobile number.", field("Recipient mobile number", "recipient", "07XXXXXXXX", "tel", 'maxlength="15" required') + amountField() + field("Description (optional)", "description", "e.g. Personal transfer"), "Review transfer", "send");
+        break;
+      case "transfer":
+        formPage("Send to Bank", "Simulate a transfer to another bank account.", field("Bank name", "bankName", "Select or enter bank", "text", "required") + field("Account number", "accountNumber", "Enter account number", "text", "required") + field("Recipient name", "recipientName", "Account holder name", "text", "required") + amountField(), "Continue", "transfer");
+        break;
+      case "pay":
+      case "bills":
+        formPage("Pay Bills", "Choose a demo bill category and enter a reference.", `<label for="billType">Bill category</label><select id="billType" required><option value="">Select category</option><option>Electricity</option><option>Water</option><option>Internet</option><option>TV subscription</option><option>School fees</option><option>Other</option></select>` + field("Account / reference number", "reference", "Enter reference", "text", "required") + amountField(), "Pay bill", "bill");
+        break;
+      case "deposit":
+        pageTemplate("Deposit & Withdraw", `<div class="menu-card">
+          <h3>Demo M-PESA services</h3><p class="muted">These options simulate the flow only. They do not send STK prompts or connect to M-PESA.</p>
+          <button class="menu-row" data-page="deposit-mpesa"><span>↓</span>Deposit from M-PESA <span>›</span></button>
+          <button class="menu-row" data-page="withdraw-mpesa"><span>↑</span>Withdraw to M-PESA <span>›</span></button>
+          <button class="menu-row" data-page="deposit-cash"><span>＋</span>Cash deposit (demo) <span>›</span></button>
+        </div>`);
+        break;
+      case "deposit-mpesa":
+        formPage("Deposit from M-PESA", "Simulate a deposit into your demo account.", field("M-PESA mobile number", "phone", "07XXXXXXXX", "tel", 'required maxlength="15"') + amountField(), "Simulate deposit", "deposit");
+        break;
+      case "withdraw-mpesa":
+        formPage("Withdraw to M-PESA", "Simulate a withdrawal from your demo account.", field("M-PESA mobile number", "phone", "07XXXXXXXX", "tel", 'required maxlength="15"') + amountField(), "Simulate withdrawal", "withdraw");
+        break;
+      case "deposit-cash":
+        formPage("Cash Deposit", "Add simulated funds to your demo account.", amountField(), "Add demo funds", "cash-deposit");
+        break;
+      case "airtime":
+        formPage("Buy Airtime", "Purchase simulated airtime.", field("Mobile number", "phone", "07XXXXXXXX", "tel", 'required maxlength="15"') + amountField(), "Buy airtime", "airtime");
+        break;
+      case "cards":
+        pageTemplate("Cards", `<div class="menu-card">
+          <h3>Virtual debit card</h3><div style="padding:22px;border-radius:16px;background:linear-gradient(125deg,#073b63,#128ac5);color:white;margin:15px 0">
+            <div style="font-size:11px;letter-spacing:2px">DEMO BANK CARD</div><div style="font-size:22px;margin:28px 0 18px;letter-spacing:3px">•••• •••• •••• 5678</div>
+            <div style="display:flex;justify-content:space-between;font-size:11px"><span>DEMO CUSTOMER</span><span>VALID 12/30</span></div>
+          </div>
+          <p class="muted">This is a fictional card for demonstration. It cannot be used for purchases or withdrawals.</p>
+          <button class="outline full" data-action="toggle-card">${state.cardFrozen ? "Unfreeze demo card" : "Freeze demo card"}</button>
+          <p class="tiny">${state.cardFrozen ? "Card status: Frozen" : "Card status: Active (simulated)"}</p>
+        </div>`);
+        break;
+      case "savings":
+        pageTemplate("Savings", `<div class="menu-card"><p class="muted">Demo savings balance</p><h2>${money(state.savings)}</h2><p class="muted">Move funds between your demo account and savings wallet.</p>
+          <form id="bankingForm" data-action="save-money">${field("Amount (KES)", "amount", "Enter amount", "number", 'min="1" step="0.01" required')}<button class="primary" type="submit">Move to savings</button></form>
+          <button class="outline full" data-action="withdraw-savings">Move savings to account</button></div>`);
+        break;
+      case "loans":
+        pageTemplate("Loans", `<div class="menu-card"><h3>Demo loan calculator</h3><p class="muted">Estimate a fictional loan repayment. This is not a credit offer or application.</p>
+          <form id="loanForm">${field("Loan amount (KES)", "loanAmount", "e.g. 10000", "number", 'min="1" required')}${field("Repayment period (months)", "months", "e.g. 6", "number", 'min="1" max="60" required')}<button class="primary" type="submit">Calculate estimate</button></form><div id="loanResult" class="muted"></div></div>`);
+        break;
+      case "transactions":
+        pageTemplate("Transactions", `<div class="section-heading"><h3>All transactions</h3><button data-action="download-csv">Download CSV</button></div><div class="transactions">${transactionRows()}</div>`);
+        break;
+      case "statements":
+        pageTemplate("Statements", `<div class="statement-card"><h3>Account statement</h3><p class="muted">Download a statement of your simulated transactions.</p><p><strong>Account:</strong> Demo •••• 5678</p><p><strong>Available balance:</strong> ${money(state.balance)}</p><button class="primary full" data-action="download-statement">Download statement (CSV)</button></div><div class="transactions">${transactionRows()}</div>`);
+        break;
+      case "invest":
+        pageTemplate("Invest", `<div class="menu-card"><h3>Explore demo investments</h3><p class="muted">Illustrative information only. No investment products or orders are available.</p>
+          <div class="menu-row"><span>📈</span>Money market fund <span>Demo</span></div><div class="menu-row"><span>🏦</span>Treasury bills <span>Demo</span></div><div class="menu-row"><span>🌱</span>Long-term savings <span>Demo</span></div></div>`);
+        break;
+      case "notifications":
+        pageTemplate("Notifications", `<div class="menu-card">${state.notifications.length ? state.notifications.map(n => `<div class="tx"><div class="tx-icon">♧</div><div class="tx-info"><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.body)} · ${shortDate(n.date)}</small></div></div>`).join("") : '<div class="empty-state">No notifications.</div>'}<button class="outline full" data-action="read-notifications">Mark all as read</button></div>`);
+        state.notifications.forEach(n => n.read = true); save();
+        break;
+      case "account":
+        pageTemplate("My Account", `<div class="menu-card"><div class="menu-row"><span>👤</span><div><strong>${escapeHtml(state.customerName)}</strong><br><small class="muted">Demo profile</small></div></div>
+          <div class="menu-row"><span>📱</span>Mobile number <strong>${escapeHtml(state.mobile)}</strong></div>
+          <div class="menu-row"><span>🏦</span>Account number <strong>•••• 5678</strong></div>
+          <button class="menu-row" data-page="security"><span>🔐</span>Security & PIN <span>›</span></button>
+          <button class="menu-row" data-action="logout"><span>↪</span>Log out <span>›</span></button></div>`);
+        break;
+      case "security":
+        formPage("Security", "Change your local demo PIN. This does not secure a real bank account.", field("Current demo PIN", "oldPin", "Current PIN", "password", 'inputmode="numeric" maxlength="4" required') + field("New demo PIN", "newPin", "Four digits", "password", 'inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required'), "Update PIN", "change-pin");
+        break;
+      case "help":
+        pageTemplate("Help & Support", `<div class="menu-card"><h3>How can we help?</h3><p class="muted">This standalone prototype is not operated by KCB. Do not enter real banking passwords, card details or confidential information.</p>
+          <div class="menu-row"><span>❔</span>Demo login PIN <strong>1234</strong></div><div class="menu-row"><span>🛡️</span>Security <strong>Demo only</strong></div><div class="menu-row"><span>✉️</span>Support <strong>Not connected</strong></div></div>`);
+        break;
+      case "scan":
+        pageTemplate("Scan QR", `<div class="menu-card center"><div style="font-size:70px;padding:25px">▦</div><h3>QR scanning unavailable</h3><p class="muted">Camera and payment QR scanning are not connected in this demo.</p></div>`);
+        break;
+      case "explore":
+        pageTemplate("Explore Services", `<div class="service-search"><span>⌕</span><input id="serviceSearch" placeholder="Search services"></div>
+          <div class="category-tabs"><button class="selected" data-filter="all">All</button><button data-filter="payments">Payments</button><button data-filter="account">Account</button><button data-filter="finance">Finance</button></div>
+          <div class="bank-service-grid" id="allServices">
+            ${serviceButton("📱","Airtime","airtime","payments")}${serviceButton("🧾","Pay bills","bills","payments")}${serviceButton("➤","Send money","send","payments")}${serviceButton("⇄","Bank transfer","transfer","payments")}
+            ${serviceButton("↓","Deposit","deposit","payments")}${serviceButton("💳","Cards","cards","account")}${serviceButton("📄","Statements","statements","account")}${serviceButton("🔐","Security","security","account")}
+            ${serviceButton("🪙","Savings","savings","finance")}${serviceButton("💵","Loans","loans","finance")}${serviceButton("🌱","Invest","invest","finance")}${serviceButton("❔","Help","help","account")}
+          </div>`);
+        break;
+      case "more":
+        pageTemplate("More Services", `<div class="menu-card"><button class="menu-row" data-page="transactions"><span>📜</span>Transaction history <span>›</span></button><button class="menu-row" data-page="statements"><span>📄</span>Statements <span>›</span></button><button class="menu-row" data-page="notifications"><span>♧</span>Notifications <span>›</span></button><button class="menu-row" data-page="help"><span>❔</span>Help & Support <span>›</span></button></div>`);
+        break;
+      default:
+        pageTemplate("Explore Services", `<div class="menu-card"><p class="muted">Choose a service from the dashboard.</p></div>`);
+    }
+  }
+
+  function serviceButton(icon, label, page, category) {
+    return `<button class="bank-service" data-page="${page}" data-category="${category}"><span>${icon}</span><small>${label}</small></button>`;
+  }
+
+  function transactionRows() {
+    if (!state.transactions.length) return '<div class="empty-state">No transactions yet.</div>';
+    return state.transactions.map(tx => `<div class="tx"><div class="tx-icon">${tx.amount >= 0 ? "↓" : "↑"}</div><div class="tx-info"><strong>${escapeHtml(tx.type)}</strong><small>${escapeHtml(tx.detail)} · ${shortDate(tx.date)} · ${escapeHtml(tx.status)}</small></div><div class="tx-amount ${tx.amount >= 0 ? "positive" : "negative"}">${tx.amount >= 0 ? "+" : "−"}${money(Math.abs(tx.amount))}</div></div>`).join("");
+  }
+
+  function validateAmount(form) {
+    const amount = Number(new FormData(form).get("amount"));
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter a valid amount greater than zero.");
+    if (amount > 10000000) throw new Error("For this demo, the maximum transaction is KES 10,000,000.");
+    return amount;
+  }
+
+  function debit(type, detail, amount) {
+    if (amount > state.balance) throw new Error("Insufficient demo account balance.");
+    state.balance -= amount;
+    addTransaction(type, detail, -amount);
+  }
+
+  function credit(type, detail, amount) {
+    state.balance += amount;
+    addTransaction(type, detail, amount);
+  }
+
+  function handleForm(form) {
+    const data = new FormData(form);
+    const action = form.dataset.action;
+    try {
+      if (action === "send") {
+        const amount = validateAmount(form);
+        const recipient = String(data.get("recipient") || "").trim();
+        if (!/^[+\d\s()-]{9,16}$/.test(recipient)) throw new Error("Enter a valid mobile number.");
+        debit("Money sent", `To ${recipient}${data.get("description") ? " • " + data.get("description") : ""}`, amount);
+        toast(`Demo transfer successful: ${money(amount)}`);
+        showPage("transactions");
+      } else if (action === "transfer") {
+        const amount = validateAmount(form);
+        const account = String(data.get("accountNumber") || "").trim();
+        if (account.length < 5) throw new Error("Enter a valid demo account number.");
+        debit("Bank transfer", `To ${data.get("recipientName")} • ${data.get("bankName")} • ${account}`, amount);
+        toast("Demo bank transfer successful.");
+        showPage("transactions");
+      } else if (action === "bill") {
+        const amount = validateAmount(form);
+        debit("Bill payment", `${data.get("billType")} • Ref ${data.get("reference")}`, amount);
+        toast("Demo bill payment successful.");
+        showPage("transactions");
+      } else if (action === "deposit") {
+        const amount = validateAmount(form);
+        credit("M-PESA deposit", `From ${data.get("phone")}`, amount);
+        toast("Demo deposit completed. No M-PESA transaction occurred.");
+        showPage("transactions");
+      } else if (action === "withdraw") {
+        const amount = validateAmount(form);
+        debit("M-PESA withdrawal", `To ${data.get("phone")}`, amount);
+        toast("Demo withdrawal completed. No M-PESA transaction occurred.");
+        showPage("transactions");
+      } else if (action === "cash-deposit") {
+        const amount = validateAmount(form);
+        credit("Cash deposit", "Simulated cash deposit", amount);
+        toast("Demo funds added.");
+        showPage("transactions");
+      } else if (action === "airtime") {
+        const amount = validateAmount(form);
+        debit("Airtime purchase", `Airtime • ${data.get("phone")}`, amount);
+        toast("Demo airtime purchase successful.");
+        showPage("transactions");
+      } else if (action === "save-money") {
+        const amount = validateAmount(form);
+        if (amount > state.balance) throw new Error("Insufficient account balance.");
+        state.balance -= amount; state.savings += amount;
+        addTransaction("Savings transfer", "Moved to demo savings", -amount);
+        toast("Money moved to demo savings.");
+        showPage("savings");
+      } else if (action === "change-pin") {
+        if (data.get("oldPin") !== DEMO_PIN && data.get("oldPin") !== state.customPin) throw new Error("Current PIN is incorrect.");
+        const next = String(data.get("newPin") || "");
+        if (!/^\d{4}$/.test(next)) throw new Error("Your new PIN must contain exactly four digits.");
+        state.customPin = next; save();
+        toast("Demo PIN updated.");
+        showPage("account");
+      }
+    } catch (error) {
+      toast(error.message || "Unable to complete this demo action.");
+    }
+  }
+
+  function downloadFile(filename, content, mime = "text/csv;charset=utf-8") {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadCsv() {
+    const rows = [["Transaction ID", "Date", "Type", "Details", "Amount (KES)", "Status"]];
+    state.transactions.forEach(tx => rows.push([tx.id, tx.date, tx.type, tx.detail, tx.amount.toFixed(2), tx.status]));
+    const csv = rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    downloadFile("demo-account-transactions.csv", csv);
+  }
+
+  function logout() {
+    pin = "";
+    setScreen("welcome");
+    toast("You have logged out of the demo.");
+  }
+
+  function login() {
+    const mobile = ($("#mobile")?.value || "").trim();
+    if (!/^[+\d\s()-]{9,16}$/.test(mobile)) { toast("Enter a valid mobile number."); return; }
+    state.mobile = mobile;
+    save();
+    pin = "";
+    renderPin();
+    setScreen("pin");
+  }
+
+  function renderPin() {
+    $$("#pinDots i").forEach((dot, index) => dot.classList.toggle("filled", index < pin.length));
+  }
+
+  function enterPin(digit) {
+    if (digit === "delete") pin = pin.slice(0, -1);
+    else if (/^\d$/.test(digit) && pin.length < 4) pin += digit;
+    renderPin();
+    if (pin.length === 4) {
+      if (pin === (state.customPin || DEMO_PIN)) {
+        $("#pinError").textContent = "";
+        renderBalance();
+        renderTransactions("#recentTransactions", 5);
+        setScreen("bank");
+      } else {
+        $("#pinError").textContent = "Incorrect PIN. Please try again.";
+        pin = "";
+        renderPin();
+      }
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const pageButton = event.target.closest("[data-page]");
+    if (pageButton) { showPage(pageButton.dataset.page); return; }
+
+    const tab = event.target.closest("[data-tab]");
+    if (tab) {
+      const name = tab.dataset.tab;
+      if (name === "home") { currentPage = "home"; renderBalance(); renderTransactions("#recentTransactions", 5); setScreen("bank"); }
+      else if (name === "transact") showPage("more");
+      else if (name === "explore") showPage("explore");
+      else if (name === "account") showPage("account");
+      else if (name === "help") showPage("help");
+      return;
+    }
+
+    const action = event.target.closest("[data-action]");
+    if (!action) return;
+    switch (action.dataset.action) {
+      case "toggle-card": state.cardFrozen = !state.cardFrozen; save(); showPage("cards"); toast(state.cardFrozen ? "Demo card frozen." : "Demo card unfrozen."); break;
+      case "withdraw-savings":
+        if (state.savings <= 0) { toast("No demo savings available."); break; }
+        state.balance += state.savings;
+        addTransaction("Savings withdrawal", "Moved from demo savings", state.savings);
+        state.savings = 0; save(); showPage("savings"); toast("Savings moved to demo account."); break;
+      case "logout": logout(); break;
+      case "download-csv": downloadCsv(); break;
+      case "download-statement": downloadCsv(); break;
+      case "read-notifications": state.notifications.forEach(n => n.read = true); save(); toast("Notifications marked as read."); showPage("notifications"); break;
+    }
+  });
+
+  document.addEventListener("submit", event => {
+    if (event.target.id === "bankingForm") {
+      event.preventDefault();
+      handleForm(event.target);
+    }
+    if (event.target.id === "loanForm") {
+      event.preventDefault();
+      const amount = Number($("#loanAmount").value);
+      const months = Number($("#months").value);
+      const result = $("#loanResult");
+      if (amount <= 0 || months <= 0 || months > 60) { result.textContent = "Enter a valid amount and a period from 1 to 60 months."; return; }
+      const total = amount * 1.12;
+      result.innerHTML = `<p><strong>Illustrative total repayment:</strong> ${money(total)}</p><p><strong>Estimated monthly amount:</strong> ${money(total / months)}</p><small>This is a fictional 12% flat-interest example, not a bank offer.</small>`;
+    }
+  });
+
+  document.addEventListener("input", event => {
+    if (event.target.id === "serviceSearch") {
+      const term = event.target.value.toLowerCase();
+      $$(".bank-service").forEach(item => item.classList.toggle("service-hidden", !item.textContent.toLowerCase().includes(term)));
+    }
+  });
+
+  document.addEventListener("click", event => {
+    const filter = event.target.closest("[data-filter]");
+    if (!filter) return;
+    $$(".category-tabs button").forEach(button => button.classList.toggle("selected", button === filter));
+    const category = filter.dataset.filter;
+    $$(".bank-service").forEach(item => item.classList.toggle("service-hidden", category !== "all" && item.dataset.category !== category));
+  });
+
+  $("#continueBtn")?.addEventListener("click", login);
+  $("#mobile")?.addEventListener("keydown", event => { if (event.key === "Enter") login(); });
+  $("#backWelcome")?.addEventListener("click", () => { pin = ""; setScreen("welcome"); });
+  $("#pageBack")?.addEventListener("click", () => {
+    if (previousPage === "home" || !previousPage) {
+      currentPage = "home";
+      renderBalance();
+      renderTransactions("#recentTransactions", 5);
+      setScreen("bank");
+    } else {
+      showPage(previousPage);
+    }
+  });
+  $("#keypad")?.addEventListener("click", event => {
+    const key = event.target.closest("[data-key]");
+    if (key) enterPin(key.dataset.key);
+  });
+  $("#toggleBalance")?.addEventListener("click", () => {
+    state.balanceHidden = !state.balanceHidden;
+    renderBalance();
+    save();
+  });
+  $("#notificationsBtn")?.addEventListener("click", () => showPage("notifications"));
+  $("#qrBtn")?.addEventListener("click", () => showPage("scan"));
+  $("#helpBtn")?.addEventListener("click", () => showPage("help"));
+
+  // Restore the initial login screen and dashboard values.
+  if ($("#mobile")) $("#mobile").value = state.mobile;
+  renderBalance();
+  renderTransactions("#recentTransactions", 5);
+  setScreen("welcome");
+})();
