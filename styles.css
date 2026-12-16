@@ -8370,3 +8370,160 @@ body.ai-auto-trade-overlay-active #ai-position-view {
   background: rgba(34, 197, 94, .24);
   border-color: #22c55e;
 }
+
+/* COMPACT MAIN TRADING DASHBOARD - DESKTOP ONLY */
+@media (min-width: 901px) {
+  #trade-view .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 286px !important;
+    align-items: start;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  #trade-view .dashboard-grid > .order-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #trade-view .chart-container,
+  #trade-view .im-chart-wrap {
+    height: 320px !important;
+    min-height: 320px !important;
+  }
+
+  #trade-view .welcome-row {
+    margin-bottom: 5px;
+  }
+}
+
+/* COMPACT MAIN TRADING DASHBOARD - PHONE ONLY */
+@media (max-width: 740px) {
+  #trade-view .welcome-row {
+    margin-bottom: 3px !important;
+  }
+
+  #trade-view .dashboard-grid {
+    row-gap: 4px !important;
+    margin-bottom: 3px !important;
+  }
+
+  #trade-view .chart-panel {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+
+  #trade-view .order-panel {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    margin-bottom: 2px !important;
+  }
+
+  #trade-view .trade-mode-tabs {
+    margin-top: 6px !important;
+    margin-bottom: 5px !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+
+  #trade-view .page-body {
+    padding-top: 5px !important;
+    padding-bottom: 3px !important;
+  }
+}
+
+/* FINAL AUTO TRADE PHONE COMPACT OVERRIDE */
+@media (max-width: 600px) {
+  #auto-trade-tab-panel > #ai-auto-trade-panel {
+    margin: 0 !important;
+    padding: 6px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-heading {
+    margin-bottom: 4px !important;
+    gap: 5px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-heading strong {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-heading small {
+    margin-top: 2px !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-badge {
+    padding: 2px 5px !important;
+    font-size: 8px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-fields {
+    gap: 5px !important;
+    margin-top: 4px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-fields label {
+    gap: 3px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-fields label span {
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-fields input {
+    height: 31px !important;
+    min-height: 31px !important;
+    padding: 0 6px !important;
+    font-size: 11px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-rule {
+    margin: 5px 0 0 !important;
+    font-size: 8px !important;
+    line-height: 1.25 !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-stats {
+    gap: 4px !important;
+    margin-top: 5px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-stats > div {
+    padding: 4px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-stats small {
+    font-size: 8px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-stats strong {
+    margin-top: 2px !important;
+    font-size: 11px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-status {
+    min-height: 25px !important;
+    margin-top: 4px !important;
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-actions {
+    gap: 4px !important;
+    margin-top: 5px !important;
+  }
+
+  #auto-trade-tab-panel .ai-auto-trade-actions button {
+    min-height: 30px !important;
+    padding: 4px 6px !important;
+    font-size: 9px !important;
+  }
+
+  #auto-trade-tab-panel .ai-position-heading {
+    margin-bottom: 4px !important;
+  }
+}
