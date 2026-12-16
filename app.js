@@ -3115,7 +3115,7 @@ async function submitDemoFunds() {
         isWithdrawalConfirmation: true,
         withdrawalTitle: withdrawalMethod === "bank" ? "Bank Withdrawal" : "Withdrawal Submitted",
         withdrawalMessage: withdrawalMethod === "bank"
-          ? "Your demo withdrawal was recorded in the Banking Simulator. No real bank transfer was made."
+          ? "Your withdrawal was recorded in your bank account."
           : "Your withdrawal was completed.",
         withdrawalReference:
           "NX" + Date.now().toString(36).toUpperCase() +
