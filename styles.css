@@ -8140,3 +8140,28 @@ select {
     }
 }
 
+
+
+/* Prominent red Sign Out button */
+#sign-out {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  justify-content: center;
+  align-items: center;
+  padding: 11px 14px;
+  margin-top: 12px;
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #ef4444;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sign-out:hover {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #f87171;
+}
