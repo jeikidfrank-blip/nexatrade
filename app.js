@@ -2978,6 +2978,11 @@ async function submitDemoFunds() {
   if (!isDemo && action === "withdrawal") {
     if (withdrawalMethod === "bank") {
       withdrawalBank = $("#funds-withdrawal-bank").value.trim();
+
+      if (withdrawalBank && withdrawalBank !== "KCB Bank Kenya") {
+        toast(`${withdrawalBank} withdrawals are not yet supported. Please select KCB Bank Kenya.`, true);
+        return;
+      }
       withdrawalAccountName = "Abel Odhiambo";
       withdrawalAccountNumber = $("#funds-withdrawal-account-number").value.replace(/\s/g, "");
 
@@ -3047,7 +3052,7 @@ async function submitDemoFunds() {
       : { p_amount: amount };
 
     const isKcbBankWithdrawal =
-      !isDemo && action === "withdrawal" && withdrawalMethod === "bank";
+      !isDemo && action === "withdrawal" && withdrawalMethod === "bank" && withdrawalBank === "KCB Bank Kenya";
 
     if (isKcbBankWithdrawal) {
       const requestFingerprint = [
