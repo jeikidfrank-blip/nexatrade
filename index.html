@@ -511,7 +511,71 @@
                       <button type="button" id="ai-panel-dismiss">CLOSE</button>
                     </div>
 
-                    <section class="ai-auto-trade-panel" id="ai-auto-trade-panel" hidden
+
+
+                    <section class="ai-position-view" id="ai-position-view" hidden>
+                      <div class="ai-position-heading">
+                        <strong>AUTO TRADE POSITIONS</strong>
+                        <span id="ai-position-total">0 TRADES</span>
+                      </div>
+                      <div class="ai-position-table-wrap">
+                        <table class="ai-position-table">
+                          <thead>
+                            <tr>
+                              <th>No.</th>
+                              <th>Trade Type</th>
+                              <th>Result</th>
+                              <th>P&amp;L</th>
+                            </tr>
+                          </thead>
+                          <tbody id="ai-position-rows">
+                            <tr>
+                              <td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+              <div class="trade-mode-tabs" role="tablist" aria-label="Trading mode">
+                <button type="button" class="trade-mode-tab active" id="manual-trade-tab"
+                  data-trade-tab="manual" role="tab" aria-selected="true" aria-controls="manual-trade-panel">MANUAL TRADE</button>
+                <button type="button" class="trade-mode-tab" id="auto-trade-tab"
+                  data-trade-tab="auto" role="tab" aria-selected="false" aria-controls="auto-trade-tab-panel">AUTO TRADE</button>
+              </div>
+              <div class="trade-mode-panel" id="manual-trade-panel" role="tabpanel" aria-labelledby="manual-trade-tab">              <label class="amount-label" for="trade-amount">AMOUNT <span id="trade-currency-label">USD</span></label>
+              <div class="amount-input-wrap"><span id="trade-currency-symbol">$</span><input id="trade-amount" type="number" min="1.54" step="0.01"
+                  value="1.54" inputmode="decimal" aria-label="Trade amount in US dollars" /></div>
+              <div class="amount-presets"><button data-amount="3.84">$3.84</button><button
+                  data-amount="7.69">$7.69</button><button data-amount="38.43">$38.43</button><button
+                  data-amount="76.85">$76.85</button><button data-amount="max">Max</button></div>
+              <div class="order-summary">
+                <div><span id="available-balance-label">Available demo funds</span><strong
+                    id="available-balance">$76.85</strong></div>
+                <div><span>Position size</span><strong id="estimated-position">0.021158 XAU</strong></div>
+                <div><span>Trading fees <span class="info-tip"
+                      title="No entry or exit trading fees">i</span></span><strong id="estimated-fee">$0.00</strong>
+                </div>
+              </div>
+              <div class="trade-actions">
+                <button class="trade-submit buy-submit trade-action" id="buy-trade"
+                  aria-label="Buy the selected market">Buy XAUUSD <span>↗</span></button>
+                <button class="trade-submit sell-submit trade-action" id="sell-trade"
+                  aria-label="Sell the selected market">Sell XAUUSD <span>↘</span></button>
+              </div>
+              <div class="sentiment">
+                <div class="sentiment-heading"><strong>Market sentiment</strong><span>XAUUSD</span></div>
+                <div class="sentiment-bar"><span class="sentiment-buy-bar" id="sentiment-buy-bar"></span><span
+                    class="sentiment-sell-bar" id="sentiment-sell-bar"></span></div>
+                <div class="sentiment-values"><span><i class="sentiment-green"></i><strong
+                      id="sentiment-buy">64%</strong> buyers</span><span><i class="sentiment-red"></i><strong
+                      id="sentiment-sell">36%</strong> sellers</span></div>
+              </div>
+              </div>
+              <div class="trade-mode-panel" id="auto-trade-tab-panel" role="tabpanel"
+                aria-labelledby="auto-trade-tab" hidden>                    <section class="ai-auto-trade-panel" id="ai-auto-trade-panel"
                       aria-label="AI automatic trading settings">
                       <div class="ai-auto-trade-heading">
                         <div>
@@ -551,63 +615,7 @@
                         <button type="button" id="ai-auto-trade-start">▶ START AUTO TRADE</button>
                         <button type="button" id="ai-auto-trade-stop" disabled>■ STOP</button>
                       </div>
-                    </section>
-
-                    <section class="ai-position-view" id="ai-position-view" hidden>
-                      <div class="ai-position-heading">
-                        <strong>AUTO TRADE POSITIONS</strong>
-                        <span id="ai-position-total">0 TRADES</span>
-                      </div>
-                      <div class="ai-position-table-wrap">
-                        <table class="ai-position-table">
-                          <thead>
-                            <tr>
-                              <th>No.</th>
-                              <th>Trade Type</th>
-                              <th>Result</th>
-                              <th>P&amp;L</th>
-                            </tr>
-                          </thead>
-                          <tbody id="ai-position-rows">
-                            <tr>
-                              <td colspan="4" class="ai-position-empty">No Auto Trade positions yet.</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  </div>
-                </div>
-              </div>
-              <label class="amount-label" for="trade-amount">AMOUNT <span id="trade-currency-label">USD</span></label>
-              <div class="amount-input-wrap"><span id="trade-currency-symbol">$</span><input id="trade-amount" type="number" min="1.54" step="0.01"
-                  value="1.54" inputmode="decimal" aria-label="Trade amount in US dollars" /></div>
-              <div class="amount-presets"><button data-amount="3.84">$3.84</button><button
-                  data-amount="7.69">$7.69</button><button data-amount="38.43">$38.43</button><button
-                  data-amount="76.85">$76.85</button><button data-amount="max">Max</button></div>
-              <div class="order-summary">
-                <div><span id="available-balance-label">Available demo funds</span><strong
-                    id="available-balance">$76.85</strong></div>
-                <div><span>Position size</span><strong id="estimated-position">0.021158 XAU</strong></div>
-                <div><span>Trading fees <span class="info-tip"
-                      title="No entry or exit trading fees">i</span></span><strong id="estimated-fee">$0.00</strong>
-                </div>
-              </div>
-              <div class="trade-actions">
-                <button class="trade-submit buy-submit trade-action" id="buy-trade"
-                  aria-label="Buy the selected market">Buy XAUUSD <span>↗</span></button>
-                <button class="trade-submit sell-submit trade-action" id="sell-trade"
-                  aria-label="Sell the selected market">Sell XAUUSD <span>↘</span></button>
-              </div>
-              <div class="sentiment">
-                <div class="sentiment-heading"><strong>Market sentiment</strong><span>XAUUSD</span></div>
-                <div class="sentiment-bar"><span class="sentiment-buy-bar" id="sentiment-buy-bar"></span><span
-                    class="sentiment-sell-bar" id="sentiment-sell-bar"></span></div>
-                <div class="sentiment-values"><span><i class="sentiment-green"></i><strong
-                      id="sentiment-buy">64%</strong> buyers</span><span><i class="sentiment-red"></i><strong
-                      id="sentiment-sell">36%</strong> sellers</span></div>
-              </div>
-            </aside>
+                    </section>              </div>            </aside>
           </div>
 
         </section>

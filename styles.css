@@ -8165,3 +8165,153 @@ select {
   color: #ffffff;
   border-color: #f87171;
 }
+
+/* NEW MANUAL AND AUTO TRADE MODE LAYOUT */
+
+/* Stack the chart above the trading panel */
+.dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: start;
+}
+
+.dashboard-grid > .order-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Manual Trade / Auto Trade tabs */
+.trade-mode-tabs {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+    margin: 14px 0 12px;
+    padding: 5px;
+    box-sizing: border-box;
+    border: 1px solid rgba(148, 163, 184, .2);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, .72);
+}
+
+.trade-mode-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .55px;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.trade-mode-tab.active {
+    border-color: rgba(56, 189, 248, .4);
+    background: linear-gradient(135deg, rgba(14, 165, 233, .2), rgba(37, 99, 235, .16));
+    color: #e0f2fe;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, .1);
+}
+
+.trade-mode-tab:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+.trade-mode-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.trade-mode-panel[hidden] {
+    display: none !important;
+}
+
+/* Auto Trade now occupies the full trading panel, not the scanner */
+#auto-trade-tab-panel > #ai-auto-trade-panel {
+    display: block;
+    position: static;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Keep the two trading modes comfortable on small screens */
+@media (max-width: 600px) {
+    .trade-mode-tabs {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .trade-mode-tab {
+        min-height: 40px;
+        padding: 9px 6px;
+        font-size: 11px;
+    }
+}
+
+/* AUTO TRADE TAB - INDEPENDENT RESPONSIVE STYLING */
+#auto-trade-tab-panel > #ai-auto-trade-panel {
+    margin-top: 0 !important;
+    padding: 14px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-heading strong {
+    font-size: 14px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-heading small {
+    font-size: 11px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-fields {
+    gap: 10px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-fields label span {
+    font-size: 11px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-fields input {
+    min-height: 42px !important;
+    font-size: 14px !important;
+}
+
+#auto-trade-tab-panel .ai-auto-trade-actions button {
+    min-height: 44px !important;
+    font-size: 11px !important;
+}
+
+@media (max-width: 600px) {
+    #auto-trade-tab-panel > #ai-auto-trade-panel {
+        padding: 9px !important;
+    }
+
+    #auto-trade-tab-panel .ai-auto-trade-fields {
+        gap: 6px !important;
+        grid-template-columns: 1fr 1fr !important;
+    }
+
+    #auto-trade-tab-panel .ai-auto-trade-fields input {
+        min-height: 36px !important;
+        height: 36px !important;
+        padding: 0 7px !important;
+        font-size: 12px !important;
+    }
+
+    #auto-trade-tab-panel .ai-auto-trade-actions {
+        gap: 6px !important;
+        margin-top: 7px !important;
+    }
+
+    #auto-trade-tab-panel .ai-auto-trade-actions button {
+        min-height: 36px !important;
+        padding: 6px !important;
+        font-size: 10px !important;
+    }
+}

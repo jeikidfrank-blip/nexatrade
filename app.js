@@ -3996,12 +3996,33 @@ function initialize() {
   $("#ai-scan-again")?.addEventListener("click", runAiMarketScan);
 
   const autoTradeToggle = $("#ai-auto-trade-toggle");
-  const autoTradePanel = $("#ai-auto-trade-panel");
+  const tradeModeTabs = $$("[data-trade-tab]");
+
+  function setTradeMode(mode) {
+    const showAuto = mode === "auto";
+
+    tradeModeTabs.forEach((tab) => {
+      const active = tab.dataset.tradeTab === mode;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+
+    const manualPanel = $("#manual-trade-panel");
+    const autoPanel = $("#auto-trade-tab-panel");
+
+    if (manualPanel) manualPanel.hidden = showAuto;
+    if (autoPanel) autoPanel.hidden = !showAuto;
+
+    autoTradeToggle?.setAttribute("aria-expanded", String(showAuto));
+  }
+
+  tradeModeTabs.forEach((tab) => {
+    tab.addEventListener("click", () => setTradeMode(tab.dataset.tradeTab));
+  });
+
   autoTradeToggle?.addEventListener("click", () => {
-    if (!autoTradePanel) return;
-    autoTradePanel.hidden = !autoTradePanel.hidden;
-    autoTradeToggle.setAttribute("aria-expanded", String(!autoTradePanel.hidden));
-    $("#ai-scanner-panel")?.classList.toggle("ai-auto-trade-open", !autoTradePanel.hidden);
+    setTradeMode("auto");
+    toggleAiScanner(false);
   });
   $("#ai-auto-trade-start")?.addEventListener("click", runAiAutoTrade);
   $("#ai-auto-trade-stop")?.addEventListener("click", stopAiAutoTrade);
