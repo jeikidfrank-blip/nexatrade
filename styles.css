@@ -8548,3 +8548,66 @@ body {
     overflow: hidden !important;
   }
 }
+/* COMPACT CONTENT ABOVE TRADING CHART */
+@media (max-width: 740px) {
+  #trade-view .welcome-row {
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
+  }
+
+  #trade-view .welcome-row h1 {
+    margin-bottom: 0 !important;
+    line-height: 1.1 !important;
+  }
+
+  #trade-view .account-overview {
+    margin-top: 2px !important;
+  }
+
+  #trade-view .account-top-row {
+    gap: 3px !important;
+  }
+
+  #trade-view .account-switch {
+    gap: 3px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+
+  #trade-view .account-tab {
+    min-height: 26px !important;
+  }
+
+  #trade-view .account-balance-pill {
+    min-height: 30px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    gap: 1px !important;
+  }
+
+  #trade-view .balance-value {
+    line-height: 1 !important;
+  }
+
+  #trade-view .balance-card {
+    margin-top: 3px !important;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+
+  #trade-view .balance-actions {
+    margin-top: 3px !important;
+    gap: 4px !important;
+  }
+
+  #trade-view .im-market-head {
+    min-height: 42px !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+
+  #trade-view .dashboard-grid {
+    row-gap: 3px !important;
+    margin-bottom: 2px !important;
+  }
+}
