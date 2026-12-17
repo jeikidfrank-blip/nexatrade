@@ -8527,3 +8527,24 @@ body.ai-auto-trade-overlay-active #ai-position-view {
     margin-bottom: 4px !important;
   }
 }
+/* FIXED CMA REGULATORY NOTICE */
+.regulatory-marquee {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: env(safe-area-inset-bottom, 0px) !important;
+  width: 100% !important;
+  margin-top: 0 !important;
+  overflow: hidden !important;
+  z-index: 10000 !important;
+}
+
+body {
+  padding-bottom: 48px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .regulatory-marquee {
+    overflow: hidden !important;
+  }
+}
