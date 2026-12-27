@@ -269,6 +269,25 @@ function syncDisplayCurrencyInputs() {
   const stopLabel = $("#ai-auto-stop-loss")?.closest("label")?.querySelector("span");
   if (stopLabel) stopLabel.textContent = `STOP LOSS (${displayCurrency})`;
 
+  const fundsAmountSymbol = $("#funds-amount-symbol");
+  if (fundsAmountSymbol) fundsAmountSymbol.textContent = symbol;
+  const fundsAmountInput = $("#funds-amount");
+  if (fundsAmountInput) {
+    fundsAmountInput.setAttribute("aria-label", `Deposit or withdrawal amount in ${displayCurrency}`);
+    const fundsAction = $("#funds-action")?.value || "deposit";
+    const minimumUsd = fundsAction === "set" ? 0 : fundsAction === "withdrawal" ? 4.62 : 0.77;
+    fundsAmountInput.min = (Math.ceil(usdToDisplayAmount(minimumUsd) * 100) / 100).toFixed(2);
+  }
+  const fundsAmountLabel = document.querySelector("#funds-amount-field label");
+  if (fundsAmountLabel) {
+    const fundsAction = $("#funds-action")?.value || "deposit";
+    fundsAmountLabel.textContent = fundsAction === "set"
+      ? `NEW DEMO BALANCE IN ${displayCurrency}`
+      : state.accountMode === "demo"
+        ? `DEMO AMOUNT IN ${displayCurrency}`
+        : `AMOUNT IN ${displayCurrency}`;
+  }
+
   if (amountInput) {
     amountInput.min = (Math.ceil(usdToDisplayAmount(MIN_POSITION) * 100) / 100).toFixed(2);
     amountInput.setAttribute("aria-label", `Trade amount in ${displayCurrency}`);
@@ -295,7 +314,7 @@ function setDisplayCurrency(currency) {
   if (nextCurrency !== displayCurrency) {
     const factor = nextCurrency === "KES" ? KES_PER_USD : 1 / KES_PER_USD;
 
-    [amountInput, $("#ai-auto-profit-target"), $("#ai-auto-stop-loss")]
+    [amountInput, $("#ai-auto-profit-target"), $("#ai-auto-stop-loss"), $("#funds-amount")]
       .filter(Boolean)
       .forEach((input) => {
         if (input.value.trim() !== "") {
@@ -2505,9 +2524,9 @@ function openFundsModal(preferredAction) {
   $("#funds-amount-field").hidden = false;
   $("#funds-action-field").hidden = false;
 
-  $("#funds-amount").min = isDemo ? "0" : "0.77";
+  $("#funds-amount").min = (Math.ceil(usdToDisplayAmount(isDemo ? 0 : 0.77) * 100) / 100).toFixed(2);
   $("#funds-amount").step = "0.01";
-  $("#funds-amount").value = "7.69";
+  $("#funds-amount").value = usdToDisplayAmount(7.69).toFixed(2);
 
   const withdrawalPhone = $("#funds-withdrawal-phone");
   if (withdrawalPhone) {
@@ -2584,29 +2603,37 @@ function updateFundsActionButton() {
     }
   }
 
+  const amountInput = $("#funds-amount");
+  const minimumUsd = action === "set" ? 0 : action === "withdrawal" ? 4.62 : 0.77;
+  if (amountInput) {
+    amountInput.min = (Math.ceil(usdToDisplayAmount(minimumUsd) * 100) / 100).toFixed(2);
+  }
+
   if (action === "set") {
     button.innerHTML = 'Set demo balance <span>→</span>';
-    if (label) label.textContent = "NEW DEMO BALANCE IN USD";
-    $("#funds-amount").value = Number(state.balance || 0).toFixed(2);
+    if (label) label.textContent = `NEW DEMO BALANCE IN ${displayCurrency}`;
+    if (amountInput) amountInput.value = usdToDisplayAmount(Number(state.balance || 0)).toFixed(2);
     setFundsCheckoutResult("", false);
     return;
   }
 
   if (action === "withdrawal") {
     button.innerHTML = 'Withdraw funds <span>→</span>';
-    if (label) label.textContent = "AMOUNT IN USD";
+    if (label) label.textContent = `AMOUNT IN ${displayCurrency}`;
     setFundsCheckoutResult("", false);
     return;
   }
 
   if (usingExternalProvider) {
     button.innerHTML = 'Continue to payment <span>→</span>';
-    if (label) label.textContent = "AMOUNT IN USD";
+    if (label) label.textContent = `AMOUNT IN ${displayCurrency}`;
   } else {
     button.innerHTML = isDemo
       ? 'Deposit demo funds <span>→</span>'
       : 'Deposit funds <span>→</span>';
-    if (label) label.textContent = isDemo ? "DEMO AMOUNT IN USD" : "AMOUNT IN USD";
+    if (label) label.textContent = isDemo
+      ? `DEMO AMOUNT IN ${displayCurrency}`
+      : `AMOUNT IN ${displayCurrency}`;
   }
 }
 
@@ -2885,7 +2912,7 @@ function initializePhonePrivacy() {
   });
 }
 
-async function submitExternalDeposit(amount, providerId) {
+async function submitExternalDeposit(amount, providerId, amountCurrency = "USD") {
   const api = window.NexaTradePayments;
   if (!api || typeof api.createCheckout !== "function") {
     throw new Error("Payment integration is not available. Reload the page and try again.");
@@ -2916,7 +2943,9 @@ async function submitExternalDeposit(amount, providerId) {
     "pending",
   );
 
-  const amountKes = Math.round(amount * KES_PER_USD * 100) / 100;
+  const amountKes = amountCurrency === "KES"
+    ? Math.round(amount * 100) / 100
+    : Math.round(amount * KES_PER_USD * 100) / 100;
 
   const result = await api.createCheckout(providerId, {
     amount: amountKes,
@@ -2964,7 +2993,8 @@ async function submitExternalDeposit(amount, providerId) {
 async function submitDemoFunds() {
   const isDemo = state.accountMode === "demo";
   const action = $("#funds-action").value;
-  const amount = Number($("#funds-amount").value);
+  const enteredAmount = Number($("#funds-amount").value);
+  const amount = Math.round(displayAmountToUsd(enteredAmount) * 100) / 100;
   const isSet = isDemo && action === "set";
   const minimum = isSet ? 0 : action === "withdrawal" ? 4.62 : 0.77;
   const providerId = $("#funds-provider") ? $("#funds-provider").value : "";
@@ -3000,7 +3030,10 @@ async function submitDemoFunds() {
     return;
   }
 
-  if (!Number.isFinite(amount) || amount < minimum || Math.round(amount * 100) !== amount * 100) {
+  if (!Number.isFinite(enteredAmount)
+    || enteredAmount < 0
+    || amount < minimum
+    || Math.round(enteredAmount * 100) !== enteredAmount * 100) {
     toast(
       isSet
         ? "Enter a demo balance of 0 or more with no more than two decimal places."
@@ -3026,7 +3059,7 @@ async function submitDemoFunds() {
         toast(`${withdrawalBank} withdrawals are not yet supported. Please select KCB Bank Kenya.`, true);
         return;
       }
-      withdrawalAccountName = "Abel Odhiambo";
+      withdrawalAccountName = $("#funds-withdrawal-account-name").value.trim();
       withdrawalAccountNumber = $("#funds-withdrawal-account-number").value.replace(/\s/g, "");
 
       if (!withdrawalBank) {
@@ -3060,7 +3093,7 @@ async function submitDemoFunds() {
   $("#confirm-funds").disabled = true;
   try {
     if (useExternalProvider) {
-      await submitExternalDeposit(amount, providerId);
+      await submitExternalDeposit(enteredAmount, providerId, displayCurrency);
       state.realTestBalance = await loadRealTestBalance();
       renderBalance();
       await loadRealTestTransactions();
@@ -3101,7 +3134,7 @@ async function submitDemoFunds() {
       const requestFingerprint = [
         amount.toFixed(2),
         "KCB Bank Kenya",
-        "Abel Odhiambo",
+        withdrawalAccountName,
         withdrawalAccountNumber
       ].join("|");
 
@@ -3124,7 +3157,7 @@ async function submitDemoFunds() {
         p_amount: amount,
         p_request_id: pendingBankWithdrawalRequest.id,
         p_bank: "KCB Bank Kenya",
-        p_recipient_name: "Abel Odhiambo",
+        p_recipient_name: withdrawalAccountName,
         p_account_number: withdrawalAccountNumber
       };
     }
