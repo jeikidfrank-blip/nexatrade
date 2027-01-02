@@ -8611,3 +8611,165 @@ body {
     margin-bottom: 2px !important;
   }
 }
+
+/* ==========================================
+   NEXATRADE - PREMIUM MANUAL / AUTO TRADE TABS
+   ========================================== */
+
+.trade-mode-tabs {
+    gap: 9px !important;
+    padding: 6px !important;
+    border: 1px solid rgba(112, 145, 190, .28) !important;
+    border-radius: 15px !important;
+    background: linear-gradient(135deg, #0c1422, #111426) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .22);
+}
+
+.trade-mode-tab {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px !important;
+    padding: 10px 12px !important;
+    border: 1px solid transparent !important;
+    border-radius: 11px !important;
+    color: #dbe5f4 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    letter-spacing: .65px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    transition: background .22s ease, box-shadow .22s ease,
+                border-color .22s ease, transform .22s ease;
+}
+
+/* MANUAL TRADE - ELECTRIC BLUE */
+
+#manual-trade-tab {
+    background: linear-gradient(135deg, #123d78, #075985) !important;
+    border-color: rgba(56, 189, 248, .38) !important;
+    color: #eaf7ff !important;
+}
+
+#manual-trade-tab::before {
+    content: "✋";
+    font-size: 17px;
+}
+
+#manual-trade-tab.active {
+    background: linear-gradient(135deg, #087fca, #2563eb, #4338ca) !important;
+    border-color: #60cfff !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, .18),
+                0 5px 18px rgba(14, 165, 233, .38),
+                inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+}
+
+/* AUTO TRADE - PURPLE / VIOLET */
+
+#auto-trade-tab {
+    background: linear-gradient(135deg, #40216f, #512b91) !important;
+    border-color: rgba(192, 132, 252, .4) !important;
+    color: #f6edff !important;
+}
+
+#auto-trade-tab::before {
+    content: "🤖";
+    font-size: 17px;
+}
+
+#auto-trade-tab.active {
+    background: linear-gradient(135deg, #7c3aed, #9333ea, #6d28d9) !important;
+    border-color: #d8b4fe !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 1px rgba(192, 132, 252, .2),
+                0 5px 18px rgba(147, 51, 234, .4),
+                inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+}
+
+/* INTERACTION */
+
+.trade-mode-tab:hover {
+    filter: brightness(1.17);
+    transform: translateY(-1px);
+}
+
+.trade-mode-tab:active {
+    transform: scale(.98);
+}
+
+.trade-mode-tab:focus-visible {
+    outline: 2px solid #ffffff !important;
+    outline-offset: 3px;
+}
+
+/* PHONE RESPONSIVENESS */
+
+@media (max-width: 600px) {
+    .trade-mode-tabs {
+        gap: 6px !important;
+        padding: 4px !important;
+    }
+
+    .trade-mode-tab {
+        min-height: 43px !important;
+        padding: 8px 5px !important;
+        gap: 5px;
+        font-size: 10px !important;
+        letter-spacing: .3px;
+    }
+
+    #manual-trade-tab::before,
+    #auto-trade-tab::before {
+        font-size: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trade-mode-tab {
+        transition: none !important;
+    }
+}
+
+
+/* NEXATRADE - BRIGHTER TRADING MODE BUTTONS */
+
+#manual-trade-tab {
+    background: linear-gradient(120deg, #009dff, #1765ff, #493cff) !important;
+    border: 1px solid #67d7ff !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(0, 153, 255, .28) !important;
+}
+
+#manual-trade-tab.active {
+    background: linear-gradient(120deg, #00c6ff, #087bff, #5145ff) !important;
+    border-color: #a5f0ff !important;
+    box-shadow: 0 0 12px rgba(0, 198, 255, .65),
+                0 0 25px rgba(0, 119, 255, .35),
+                inset 0 1px 0 rgba(255,255,255,.35) !important;
+    color: #ffffff !important;
+}
+
+#auto-trade-tab {
+    background: linear-gradient(120deg, #a855f7, #9333ea, #7028e8) !important;
+    border: 1px solid #e0aaff !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(168, 85, 247, .3) !important;
+}
+
+#auto-trade-tab.active {
+    background: linear-gradient(120deg, #e040fb, #a020f0, #7138ff) !important;
+    border-color: #f5c6ff !important;
+    box-shadow: 0 0 12px rgba(224, 64, 251, .65),
+                0 0 25px rgba(147, 51, 234, .4),
+                inset 0 1px 0 rgba(255,255,255,.35) !important;
+    color: #ffffff !important;
+}
+
+#manual-trade-tab,
+#auto-trade-tab {
+    font-weight: 900 !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,.3) !important;
+}
+
