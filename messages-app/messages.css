@@ -1505,3 +1505,7 @@ a.mpesa-inline-link {
   line-height: 1.25 !important;
   white-space: pre-line !important;
 }
+/* Reduce space above M-PESA reference number */
+.mpesa-sms-bubble {
+  padding-top: 2px !important;
+}
